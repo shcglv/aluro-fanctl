@@ -6,7 +6,7 @@
 
     <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="29" />
 
-    <!-- F1 skeleton: only the two permissions the fan service will need. -->
+    <!-- Exactly the two permissions F2 needs; no INTERNET, no location. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
@@ -15,5 +15,26 @@
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
-        android:supportsRtl="false" />
+        android:supportsRtl="false">
+
+        <service
+            android:name=".FanService"
+            android:exported="false" />
+
+        <receiver
+            android:name=".BootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+        <activity
+            android:name=".HeadlessActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.NoDisplay" />
+    </application>
 </manifest>

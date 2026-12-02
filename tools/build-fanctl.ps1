@@ -515,8 +515,12 @@ foreach ($source in (Get-ChildItemSafe -Path $genDir -Filter '*.java')) {
 if ($javaSources.Count -eq 0) {
     throw 'No Java sources were found for compilation.'
 }
+# -parameters is required by the bundled d8 8.2.2: enum constructors compiled
+# by newer javac carry a mandated MethodParameters entry with no name, and d8
+# crashes on that null name while creating the dex file.
 $javacArguments = @(
     '--release', '8',
+    '-parameters',
     '-encoding', 'UTF-8',
     '-Xlint:-options',
     '-classpath', $androidJar,

@@ -4,4 +4,37 @@
     <string name="app_name">Aluro Fan</string>
     <string name="app_description">Тихий и надёжный контроль вентилятора для головных устройств FYT.</string>
     <string name="app_license_name">Лицензия MIT</string>
+
+    <!-- Уведомления foreground-сервиса. Все видимые пользователю строки живут здесь. -->
+    <string name="notification_channel_control_name">Управление вентилятором</string>
+    <string name="notification_channel_control_description">Текущая температура и состояние вентилятора</string>
+    <string name="notification_channel_alert_name">Тревоги вентилятора</string>
+    <string name="notification_channel_alert_description">Перегрев и сбои охлаждения</string>
+
+    <string name="notification_title_fan_on">Вентилятор работает</string>
+    <string name="notification_title_fan_off">Вентилятор выключен</string>
+    <string name="notification_title_manual_on">Ручное включение</string>
+    <string name="notification_title_manual_off">Ручное выключение</string>
+    <string name="notification_title_no_data">Ждём температуру</string>
+    <string name="notification_title_disconnected">Связь с системой потеряна</string>
+    <string name="notification_title_acc_off">Пауза: зажигание выключено</string>
+    <string name="notification_title_emergency">Аварийное охлаждение</string>
+
+    <string name="notification_text_temperature">SoC %1$s · вкл %2$d° / выкл %3$d°</string>
+    <string name="notification_text_manual">Ручной режим: осталось %1$s</string>
+    <string name="notification_text_no_data">Пока нет читаемого датчика температуры</string>
+    <string name="notification_text_disconnected">Нет связи с системным сервисом, повторяем попытки</string>
+    <string name="notification_text_acc_off">Управление вентилятором приостановлено до включения зажигания</string>
+
+    <string name="notification_action_on">Вкл на %1$d мин</string>
+    <string name="notification_action_off">Выкл на %1$d мин</string>
+    <string name="notification_action_stop">Стоп</string>
+
+    <string name="notification_alert_overheat_title">Перегрев головного устройства</string>
+    <string name="notification_alert_overheat_text">%1$s — вентилятор включён принудительно</string>
+    <string name="notification_alert_watchdog_title">Охлаждение не справляется</string>
+    <string name="notification_alert_watchdog_text">%1$s при работающем вентиляторе</string>
+
+    <string name="temperature_value_format">%1$s°C</string>
+    <string name="value_unknown">—</string>
 </resources>

@@ -4,4 +4,37 @@
     <string name="app_name">Aluro Fan</string>
     <string name="app_description">Quiet, reliable fan control for FYT head units.</string>
     <string name="app_license_name">MIT License</string>
+
+    <!-- Foreground-service notifications only. All user-visible text lives here. -->
+    <string name="notification_channel_control_name">Fan control</string>
+    <string name="notification_channel_control_description">Current temperature and fan state</string>
+    <string name="notification_channel_alert_name">Fan alerts</string>
+    <string name="notification_channel_alert_description">Overheating and cooling failures</string>
+
+    <string name="notification_title_fan_on">Fan is running</string>
+    <string name="notification_title_fan_off">Fan is off</string>
+    <string name="notification_title_manual_on">Manual fan on</string>
+    <string name="notification_title_manual_off">Manual fan off</string>
+    <string name="notification_title_no_data">Waiting for temperature</string>
+    <string name="notification_title_disconnected">System link lost</string>
+    <string name="notification_title_acc_off">Paused: ignition off</string>
+    <string name="notification_title_emergency">Emergency cooling</string>
+
+    <string name="notification_text_temperature">SoC %1$s · on %2$d° / off %3$d°</string>
+    <string name="notification_text_manual">Manual mode: %1$s left</string>
+    <string name="notification_text_no_data">No readable thermal zone yet</string>
+    <string name="notification_text_disconnected">No link to the system service; retrying</string>
+    <string name="notification_text_acc_off">Fan control is paused until the ignition is on</string>
+
+    <string name="notification_action_on">On %1$d min</string>
+    <string name="notification_action_off">Off %1$d min</string>
+    <string name="notification_action_stop">Stop</string>
+
+    <string name="notification_alert_overheat_title">Head unit overheating</string>
+    <string name="notification_alert_overheat_text">%1$s — the fan was forced on</string>
+    <string name="notification_alert_watchdog_title">Cooling is not keeping up</string>
+    <string name="notification_alert_watchdog_text">%1$s while the fan is on</string>
+
+    <string name="temperature_value_format">%1$s°C</string>
+    <string name="value_unknown">—</string>
 </resources>

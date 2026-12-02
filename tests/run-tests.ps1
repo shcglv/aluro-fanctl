@@ -14,9 +14,10 @@
     main method (the recommended convention) and it will run on the next
     invocation.
 
-    The Android SDK is optional. When an android.jar can be found it is added to
-    the classpath so tests may reference Android types; the F1 tests themselves
-    only use the plain JDK.
+    The Android SDK is required now: the F2 service/Binder sources import
+    Android types, and the runner uses aapt2 to generate the real R.java from
+    app/res before compiling. Set ANDROID_HOME (or ANDROID_SDK_ROOT) to an SDK
+    with platform android-33 and build-tools that contain aapt2.exe.
 
 .EXAMPLE
     powershell -NoProfile -ExecutionPolicy Bypass -File tests\run-tests.ps1
@@ -67,6 +68,34 @@ function Resolve-AndroidJar {
     return $null
 }
 
+function Resolve-Aapt2 {
+    $sdk = $env:ANDROID_HOME
+    if ([string]::IsNullOrWhiteSpace($sdk)) {
+        $sdk = $env:ANDROID_SDK_ROOT
+    }
+    if ([string]::IsNullOrWhiteSpace($sdk)) {
+        return $null
+    }
+    $buildToolsRoot = Join-Path $sdk 'build-tools'
+    if (-not (Test-Path -LiteralPath $buildToolsRoot -PathType Container)) {
+        return $null
+    }
+    $versionDirs = @(Get-ChildItem -LiteralPath $buildToolsRoot -Directory -ErrorAction SilentlyContinue |
+        Sort-Object Name -Descending)
+    $ordered = New-Object System.Collections.Generic.List[object]
+    foreach ($dir in @($versionDirs | Where-Object { $_.Name -eq '34.0.0' })) { $ordered.Add($dir) }
+    foreach ($dir in $versionDirs) {
+        if ($dir.Name -ne '34.0.0') { $ordered.Add($dir) }
+    }
+    foreach ($dir in $ordered) {
+        $candidate = Join-Path $dir.FullName 'aapt2.exe'
+        if (Test-Path -LiteralPath $candidate -PathType Leaf) {
+            return $candidate
+        }
+    }
+    return $null
+}
+
 function Invoke-Native {
     param(
         [string]$FilePath,
@@ -108,16 +137,20 @@ $javaExe = $javaCommand.Source
 $javacExe = $javacCommand.Source
 
 $androidJar = Resolve-AndroidJar
+$aapt2 = Resolve-Aapt2
+if (-not $androidJar) {
+    throw 'android.jar is required: the F2 service and Binder sources import Android classes. Set ANDROID_HOME.'
+}
+if (-not $aapt2) {
+    throw 'aapt2.exe was not found under the Android SDK build-tools directory.'
+}
 
 Write-Output '=== Aluro Fan test runner ==='
 Write-Output ("Repository  : {0}" -f $RepoRoot)
 Write-Output ("Java        : {0}" -f (Get-NativeFirstLine -FilePath $javaExe -Arguments @('-version')))
 Write-Output ("javac       : {0}" -f $javacExe)
-if ($androidJar) {
-    Write-Output ("android.jar : {0}" -f $androidJar)
-} else {
-    Write-Output 'android.jar : not found (JDK-only classpath)'
-}
+Write-Output ("android.jar : {0}" -f $androidJar)
+Write-Output ("aapt2       : {0}" -f $aapt2)
 
 $appSources = @()
 if (Test-Path -LiteralPath $appSourceDir -PathType Container) {
@@ -136,6 +169,58 @@ if ($testSources.Count -eq 0) {
 }
 
 Write-Output ("Sources     : {0} app, {1} test" -f $appSources.Count, $testSources.Count)
+
+# Android application sources reference the generated R class. Generate it
+# from the real manifest/resources on every run so the JVM compile always uses
+# the resource ids that actually exist.
+$manifestPath = Join-Path $RepoRoot 'app\AndroidManifest.xml'
+$resDir = Join-Path $RepoRoot 'app\res'
+$resolvedBuildDir = [System.IO.Path]::GetFullPath($buildDir)
+$repoPrefix = [System.IO.Path]::GetFullPath($RepoRoot).TrimEnd('\') + '\'
+if (-not $resolvedBuildDir.StartsWith($repoPrefix, [System.StringComparison]::OrdinalIgnoreCase)) {
+    throw "Refusing to use a build directory outside the repository: $resolvedBuildDir"
+}
+if (-not (Test-Path -LiteralPath $buildDir -PathType Container)) {
+    New-Item -ItemType Directory -Force -Path $buildDir | Out-Null
+}
+$testGenDir = Join-Path $buildDir 'test-gen'
+$testResourcesZip = Join-Path $buildDir 'test-resources.zip'
+$testResourcesApk = Join-Path $buildDir 'test-resources.apk'
+foreach ($generated in @($testGenDir, $testResourcesZip, $testResourcesApk)) {
+    if (Test-Path -LiteralPath $generated) {
+        Remove-Item -LiteralPath $generated -Recurse -Force
+    }
+}
+New-Item -ItemType Directory -Force -Path $testGenDir | Out-Null
+
+Write-Output 'Generating R.java...'
+$compileResourcesExit = Invoke-Native -FilePath $aapt2 -Arguments @(
+    'compile', '--dir', $resDir, '-o', $testResourcesZip
+)
+if ($compileResourcesExit -ne 0) {
+    Write-Output ("RESULT: FAIL (aapt2 compile exited with code {0})" -f $compileResourcesExit)
+    exit 1
+}
+$linkResourcesExit = Invoke-Native -FilePath $aapt2 -Arguments @(
+    'link',
+    '-o', $testResourcesApk,
+    '-I', $androidJar,
+    '--manifest', $manifestPath,
+    '--java', $testGenDir,
+    '--min-sdk-version', '29',
+    '--target-sdk-version', '29',
+    '--auto-add-overlay',
+    $testResourcesZip
+)
+if ($linkResourcesExit -ne 0) {
+    Write-Output ("RESULT: FAIL (aapt2 link exited with code {0})" -f $linkResourcesExit)
+    exit 1
+}
+$generatedSources = @(Get-ChildItem -LiteralPath $testGenDir -Recurse -File -Filter '*.java' |
+    Sort-Object FullName)
+if ($generatedSources.Count -eq 0) {
+    throw "aapt2 did not generate any R.java sources under $testGenDir"
+}
 
 # Discover test classes from all test sources and validate their entry point.
 $testClasses = New-Object System.Collections.Generic.List[object]
@@ -170,14 +255,14 @@ New-Item -ItemType Directory -Force -Path $testClassesDir | Out-Null
 
 $compileArguments = @(
     '--release', '8',
+    '-parameters',
     '-encoding', 'UTF-8',
     '-Xlint:-options',
-    '-d', $testClassesDir
+    '-d', $testClassesDir,
+    '-classpath', $androidJar
 )
-if ($androidJar) {
-    $compileArguments += @('-classpath', $androidJar)
-}
 $compileArguments += @($appSources.FullName)
+$compileArguments += @($generatedSources.FullName)
 $compileArguments += @($testSources.FullName)
 
 Write-Output 'Compiling...'
