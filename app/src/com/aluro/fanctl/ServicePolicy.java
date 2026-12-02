@@ -25,6 +25,9 @@ public final class ServicePolicy {
     public static final String ACTION_STOP = "com.aluro.fanctl.action.STOP";
     public static final String ACTION_RESET_MANUAL = "com.aluro.fanctl.action.RESET_MANUAL";
     public static final String ACTION_TEST_5S = "com.aluro.fanctl.action.TEST_5S";
+    /** Asks a running service to re-read prefs without restarting it. */
+    public static final String ACTION_RELOAD_SETTINGS =
+            "com.aluro.fanctl.action.RELOAD_SETTINGS";
     public static final String ACTION_ACC_OFF = "com.aluro.companion.ACTION_ACC_OFF";
     public static final String ACTION_ACC_ON = "com.aluro.companion.ACTION_ACC_ON";
     public static final String ACTION_SHUTDOWN = "android.intent.action.ACTION_SHUTDOWN";
@@ -37,6 +40,7 @@ public final class ServicePolicy {
         MANUAL_OFF,
         RESET_MANUAL,
         TEST,
+        RELOAD_SETTINGS,
         STOP,
         ACC_OFF,
         ACC_ON,
@@ -50,6 +54,7 @@ public final class ServicePolicy {
         MANUAL,
         RESET_MANUAL,
         TEST,
+        RELOAD_SETTINGS,
         STOP,
         ACC_OFF,
         ACC_ON,
@@ -127,6 +132,9 @@ public final class ServicePolicy {
         if (ACTION_TEST_5S.equals(action)) {
             return Action.TEST;
         }
+        if (ACTION_RELOAD_SETTINGS.equals(action)) {
+            return Action.RELOAD_SETTINGS;
+        }
         if (ACTION_STOP.equals(action)) {
             return Action.STOP;
         }
@@ -190,6 +198,7 @@ public final class ServicePolicy {
                 return accOn();
             case TEST:
             case ACC_OFF:
+            case RELOAD_SETTINGS:
                 return null;
             case START:
             case UNKNOWN:

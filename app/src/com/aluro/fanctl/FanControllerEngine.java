@@ -800,6 +800,16 @@ public final class FanControllerEngine {
         actualKnown = true;
     }
 
+    /**
+     * Forgets the observed fan state after a lost link or an undelivered
+     * command. Used by the service before it publishes a stop status so the UI
+     * cannot claim "running" from a stale flag.
+     */
+    public synchronized void markActualUnknown() {
+        actualKnown = false;
+        actualOn = false;
+    }
+
     /** Records an MCU confirmation callback (0x3f7) for the fan state. */
     public synchronized void onFanConfirmed(boolean on) {
         actualOn = on;

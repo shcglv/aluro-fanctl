@@ -25,6 +25,10 @@ public final class BuildInfo {
     /** Target Android API level. */
     public static final int TARGET_SDK = 29;
 
+    /** Public project page; the About card opens it with an ACTION_VIEW. */
+    public static final String PROJECT_URL =
+            "https://github.com/shcglv/aluro-fanctl";
+
     private BuildInfo() {
         // Constants only.
     }

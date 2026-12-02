@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Aluro v2.1 palette plus the few semantic colours used by badges. -->
+    <color name="background">#0B1117</color>
+    <color name="surface">#111827</color>
+    <color name="surface_raised">#1E293B</color>
+    <color name="row">#16202E</color>
+    <color name="border">#334155</color>
+    <color name="accent">#38BDF8</color>
+    <color name="accent_secondary">#22D3EE</color>
+    <color name="accent_soft">#0E3348</color>
+    <color name="text_primary">#E5EDF7</color>
+    <color name="text_secondary">#94A3B8</color>
+    <color name="text_muted">#64748B</color>
+    <color name="danger">#F87171</color>
+    <color name="warning">#FBBF24</color>
+    <color name="success">#34D399</color>
+    <color name="graph_line">#38BDF8</color>
+    <color name="ripple">#33FFFFFF</color>
+    <color name="transparent">#00000000</color>
+</resources>

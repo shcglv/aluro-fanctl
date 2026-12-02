@@ -37,4 +37,126 @@
 
     <string name="temperature_value_format">%1$s°C</string>
     <string name="value_unknown">—</string>
+
+    <!-- Четыре раздела и адаптивная навигация. -->
+    <string name="tab_overview">Обзор</string>
+    <string name="tab_sensors">Датчики</string>
+    <string name="tab_settings">Настройки</string>
+    <string name="tab_system">Система</string>
+
+    <!-- Экран «Обзор». Сырое имя системного сервиса здесь не упоминается. -->
+    <string name="overview_temp_caption">Сглаженная температура SoC</string>
+    <string name="overview_link_ok">Связь с системой: ок</string>
+    <string name="overview_link_lost">Связь с системой: нет связи</string>
+    <string name="overview_thresholds">Вкл %1$d° · Выкл %2$d° · Авария %3$d°</string>
+    <string name="overview_auto">АВТО</string>
+    <string name="overview_auto_caption">Автоматическое управление вентилятором</string>
+    <string name="overview_manual_title">Ручное управление</string>
+    <string name="overview_manual_on">Вкл %1$d мин</string>
+    <string name="overview_manual_off">Выкл %1$d мин</string>
+    <string name="overview_manual_reset">Сбросить ручной режим</string>
+    <string name="overview_manual_left">Ручной режим: осталось %1$s</string>
+    <string name="overview_manual_idle">Ручной режим не активен</string>
+
+    <string name="badge_running">Работает</string>
+    <string name="badge_command_sent">Команда отправлена</string>
+    <string name="badge_off">Выключен</string>
+    <string name="badge_overheat">Перегрев</string>
+    <string name="badge_waiting">Ожидание данных</string>
+    <string name="badge_paused">Пауза: зажигание выключено</string>
+    <string name="badge_no_link">Нет связи</string>
+
+    <string name="presets_title">Пресеты</string>
+    <string name="preset_quiet">Тихий / Зима</string>
+    <string name="preset_standard">Стандарт</string>
+    <string name="preset_summer">Жара / Лето</string>
+    <string name="preset_custom">Свой</string>
+
+    <!-- График сессии. -->
+    <string name="graph_no_data">Пока нет данных</string>
+    <string name="graph_window_seconds">Окно: %1$d с</string>
+    <string name="graph_window_minutes">Окно: %1$d мин</string>
+    <string name="graph_window_hours">Окно: %1$d ч</string>
+    <string name="graph_stats_line">Работа: %1$d%% · циклов: %2$d · мин/макс: %3$s° / %4$s°</string>
+    <string name="graph_stats_work">Работа: %1$d%% · циклов: %2$d</string>
+    <string name="graph_stats_minmax">мин/макс: %1$s° / %2$s°</string>
+    <string name="graph_threshold_on">Вкл %1$d°</string>
+    <string name="graph_threshold_off">Выкл %1$d°</string>
+    <string name="graph_threshold_emergency">Авария %1$d°</string>
+
+    <!-- Экран «Датчики». -->
+    <string name="sensors_hint">Нажмите на зону, чтобы включить или исключить её.</string>
+    <string name="sensors_empty">Пока нет читаемых датчиков температуры</string>
+    <string name="sensors_summary">%1$d зон · рабочая температура: %2$s</string>
+    <string name="sensors_reset">Сбросить выбор датчиков</string>
+    <string name="badge_priority">Приоритет</string>
+    <string name="badge_ignored_battery">Исключена (АКБ)</string>
+    <string name="badge_other">Дополнительная</string>
+    <string name="badge_manual">Вручную</string>
+    <string name="badge_excluded">Исключена</string>
+    <string name="badge_invalid">Нет данных</string>
+
+    <!-- Экран «Настройки». -->
+    <string name="settings_thresholds">Пороги</string>
+    <string name="settings_on">Включить</string>
+    <string name="settings_off">Выключить</string>
+    <string name="settings_emergency">Аварийный порог</string>
+    <string name="settings_timings">Тайминги</string>
+    <string name="settings_interval">Интервал опроса</string>
+    <string name="settings_min_on">Держать включённым</string>
+    <string name="settings_min_off">Пауза после выключения</string>
+    <string name="settings_start_delay">Задержка старта</string>
+    <string name="settings_behavior">Поведение</string>
+    <string name="settings_turn_off_stop">Выключать при остановке сервиса</string>
+    <string name="settings_turn_off_acc">Гасить при ACC OFF</string>
+    <string name="settings_reassert">Подтверждать команду каждые 60 с</string>
+    <string name="settings_notifications">Уведомления о перегреве и сбое охлаждения</string>
+    <string name="settings_custom_hint">Изменение порога или тайминга включает пресет «Свой».</string>
+    <string name="settings_system">Системные настройки</string>
+    <string name="settings_battery">Настройки оптимизации батареи</string>
+    <string name="settings_app_details">Системные настройки приложения</string>
+    <string name="settings_reset">Сброс настроек</string>
+    <string name="settings_seconds">%1$d с</string>
+    <string name="settings_degrees">%1$d°</string>
+    <string name="settings_number">%1$d</string>
+    <string name="settings_decrease">Уменьшить</string>
+    <string name="settings_increase">Увеличить</string>
+    <string name="symbol_minus">−</string>
+    <string name="symbol_plus">+</string>
+
+    <!-- Экран «Система». -->
+    <string name="system_link">Binder-связь</string>
+    <string name="system_link_connected">Подключено</string>
+    <string name="system_link_disconnected">Нет связи</string>
+    <string name="system_feedback">Подтверждение MCU 0x3f7</string>
+    <string name="system_feedback_confirmed">получено</string>
+    <string name="system_feedback_not_supported">не поддерживается</string>
+    <string name="system_feedback_sent">отправлено, без подтверждения</string>
+    <string name="system_feedback_unknown">неизвестно</string>
+    <string name="system_feedback_waiting">ожидание</string>
+    <string name="system_acc_title">События зажигания</string>
+    <string name="system_last_acc_off">Последний ACC OFF: %1$s</string>
+    <string name="system_last_acc_on">Последний ACC ON: %1$s</string>
+    <string name="system_never">не было</string>
+    <string name="system_diagnostics">Тест и диагностика</string>
+    <string name="system_test_fan">Тест вентилятора (5 с)</string>
+    <string name="system_module">Модуль</string>
+    <string name="system_cmd">Команда</string>
+    <string name="system_module_hint">Для нестандартных прошивок FYT. По умолчанию: 4 / 7.</string>
+    <string name="system_duduos_note">Оставьте штатный тумблер вентилятора в настройках DUDUOS включённым, иначе головное устройство может отключать питание вентилятора.</string>
+    <string name="system_about">О приложении</string>
+    <string name="about_version">Aluro Fan v%1$s</string>
+    <string name="about_license">Лицензия: MIT</string>
+    <string name="about_github">Исходный код на GitHub</string>
+    <string name="about_ai">Сделано с помощью ИИ-агентов (вайбкодинг).</string>
+
+    <!-- Виджет рабочего стола. -->
+    <string name="widget_description">Температура SoC, состояние вентилятора и текущий пресет.</string>
+    <string name="widget_content_description">%1$s · %2$s</string>
+
+    <!-- Короткие сообщения. -->
+    <string name="toast_settings_reset">Настройки сброшены (АВТО и модуль/команда сохранены)</string>
+    <string name="toast_settings_unavailable">Системные настройки недоступны</string>
+    <string name="toast_link_unavailable">Нет приложения для открытия ссылки</string>
+    <string name="desc_temperature">Текущая температура: %1$s</string>
 </resources>

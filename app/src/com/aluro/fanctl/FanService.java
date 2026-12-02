@@ -39,6 +39,8 @@ public final class FanService extends Service {
     public static final String ACTION_STOP = ServicePolicy.ACTION_STOP;
     public static final String ACTION_RESET_MANUAL = ServicePolicy.ACTION_RESET_MANUAL;
     public static final String ACTION_TEST_5S = ServicePolicy.ACTION_TEST_5S;
+    public static final String ACTION_RELOAD_SETTINGS =
+            ServicePolicy.ACTION_RELOAD_SETTINGS;
     public static final String ACTION_ACC_OFF = ServicePolicy.ACTION_ACC_OFF;
     public static final String ACTION_ACC_ON = ServicePolicy.ACTION_ACC_ON;
     public static final String ACTION_SHUTDOWN = ServicePolicy.ACTION_SHUTDOWN;
@@ -75,6 +77,7 @@ public final class FanService extends Service {
         public final int emergencyTemp;
         public final boolean connected;
         public final boolean callbackRegistered;
+        public final boolean callbackRegistrationAttempted;
         public final boolean accPaused;
         public final MsIpc.FeedbackStatus feedbackStatus;
         public final long timestampMs;
@@ -86,7 +89,9 @@ public final class FanService extends Service {
                        FanControllerEngine.Reason reason,
                        FanControllerEngine.Preset preset, int onTemp,
                        int offTemp, int emergencyTemp, boolean connected,
-                       boolean callbackRegistered, boolean accPaused,
+                       boolean callbackRegistered,
+                       boolean callbackRegistrationAttempted,
+                       boolean accPaused,
                        MsIpc.FeedbackStatus feedbackStatus, long timestampMs) {
             this.tempC = tempC;
             this.dataMissing = dataMissing;
@@ -104,6 +109,7 @@ public final class FanService extends Service {
             this.emergencyTemp = emergencyTemp;
             this.connected = connected;
             this.callbackRegistered = callbackRegistered;
+            this.callbackRegistrationAttempted = callbackRegistrationAttempted;
             this.accPaused = accPaused;
             this.feedbackStatus = feedbackStatus;
             this.timestampMs = timestampMs;
@@ -114,7 +120,7 @@ public final class FanService extends Service {
                     0L, FanControllerEngine.ManualMode.NONE,
                     FanControllerEngine.Reason.INITIAL,
                     FanControllerEngine.Preset.STANDARD, 0, 0, 0, false,
-                    false, false, MsIpc.FeedbackStatus.UNKNOWN, 0L);
+                    false, false, false, MsIpc.FeedbackStatus.UNKNOWN, 0L);
         }
     }
 
@@ -374,6 +380,10 @@ public final class FanService extends Service {
             handleAccOff();
             return;
         }
+        if (actionType == ServicePolicy.Action.RELOAD_SETTINGS) {
+            reloadSettings();
+            return;
+        }
 
         // STOP follows the "turn off on stop" setting; SHUTDOWN follows the
         // "turn off on ACC OFF" setting, matching the receiver behaviour.
@@ -443,6 +453,29 @@ public final class FanService extends Service {
             default:
                 startAutomatic(decision);
                 return;
+        }
+    }
+
+    /**
+     * Applies edited settings, presets and sensor selections to the live
+     * engine without restarting the service. The UI and the widget send
+     * {@link ServicePolicy#ACTION_RELOAD_SETTINGS} after a change.
+     */
+    private void reloadSettings() {
+        if (destroyed) {
+            return;
+        }
+        try {
+            syncSettingsToEngine();
+            publishStatus();
+            updateNotification();
+            if (engine.isAutoEnabled()
+                    || engine.getManualMode()
+                    != FanControllerEngine.ManualMode.NONE) {
+                requestImmediateTick();
+            }
+        } catch (Throwable throwable) {
+            Log.w(TAG, "settings reload failed", throwable);
         }
     }
 
@@ -519,7 +552,10 @@ public final class FanService extends Service {
             if (engine.getManualDurationMs() != manualDurationMs) {
                 engine.setManualDurationMs(manualDurationMs);
             }
-            if (engine.isAutoEnabled() != prefs.enabled()) {
+            // ACC OFF deliberately pauses automatic control. A settings reload
+            // (UI edit, widget preset tap) must never silently resume AUTO
+            // while the ignition is off; ACC ON does that explicitly.
+            if (!accPaused && engine.isAutoEnabled() != prefs.enabled()) {
                 engine.setAutoEnabled(prefs.enabled(), now());
             }
         } catch (Throwable throwable) {
@@ -534,11 +570,11 @@ public final class FanService extends Service {
         boolean desired = engine.isFanDesiredOn();
         ipc.setDesiredState(desired);
         if (!ipc.isConnected()) {
+            engine.markActualUnknown();
             return;
         }
         if (!engine.isActualStateKnown() || engine.isFanActualOn() != desired) {
-            boolean delivered = ipc.setFan(desired);
-            engine.onFanCommandResult(delivered, desired);
+            sendFanCommand(desired);
         }
     }
 
@@ -572,21 +608,66 @@ public final class FanService extends Service {
         return System.currentTimeMillis();
     }
 
+    /**
+     * Sends one fan command and records the honest result: a delivered
+     * one-way transaction becomes the known actual state, while a missing
+     * link or a failed transaction clears it so the UI cannot keep showing a
+     * stale "running" flag.
+     */
+    private boolean sendFanCommand(boolean on) {
+        if (engine == null) {
+            return false;
+        }
+        if (ipc == null) {
+            engine.markActualUnknown();
+            return false;
+        }
+        ipc.setDesiredState(on);
+        if (!ipc.isConnected()) {
+            engine.markActualUnknown();
+            return false;
+        }
+        boolean delivered = ipc.setFan(on);
+        if (delivered) {
+            engine.onFanCommandResult(true, on);
+        } else {
+            engine.markActualUnknown();
+        }
+        return delivered;
+    }
+
     // ------------------------------------------------------------------
     // Stop / ACC / shutdown / test
     // ------------------------------------------------------------------
 
     private void stopEverything(ServicePolicy.Decision decision) {
         prefs.setEnabled(false);
+        accPaused = false;
         if (decision.pauseAuto) {
             engine.stop();
         }
         cancelTest();
         stopTicking();
         worker.removeCallbacks(cooldownRunnable);
-        if (decision.sendFanOff && ipc != null) {
-            ipc.setDesiredState(false);
-            ipc.setFan(false);
+        if (decision.sendFanOff) {
+            // Update the engine with the real OFF result BEFORE the Binder is
+            // released and before publishStatus(), otherwise the UI would
+            // keep rendering the pre-stop "actualOn=true" snapshot.
+            if (ipc == null) {
+                engine.markActualUnknown();
+            } else {
+                ipc.setDesiredState(false);
+                if (!ipc.isConnected()) {
+                    engine.markActualUnknown();
+                } else {
+                    boolean delivered = ipc.setFan(false);
+                    if (delivered) {
+                        engine.onFanCommandResult(true, false);
+                    } else {
+                        engine.markActualUnknown();
+                    }
+                }
+            }
         }
         if (decision.cancelAlert) {
             cancelAlert();
@@ -633,21 +714,18 @@ public final class FanService extends Service {
         accPaused = decision.pauseAuto;
         engine.setAutoEnabled(false, now);
         if (decision.sendFanOff) {
-            if (ipc != null) {
-                ipc.setDesiredState(false);
-                boolean delivered = ipc.setFan(false);
-                engine.onFanCommandResult(delivered, false);
-            }
+            sendFanCommand(false);
             if (decision.cancelAlert) {
                 cancelAlert();
             }
         } else if (decision.keepCooling) {
-            if (ipc != null) {
+            if (decision.sendFanOn) {
+                sendFanCommand(true);
+            } else if (ipc != null) {
                 ipc.setDesiredState(true);
-                if (decision.sendFanOn) {
-                    boolean delivered = ipc.setFan(true);
-                    engine.onFanCommandResult(delivered, true);
-                }
+                engine.markActualUnknown();
+            } else {
+                engine.markActualUnknown();
             }
             cooldownActive = true;
             worker.postDelayed(cooldownRunnable, decision.cooldownMs);
@@ -669,11 +747,7 @@ public final class FanService extends Service {
             return;
         }
         cooldownActive = false;
-        if (ipc != null) {
-            ipc.setDesiredState(false);
-            boolean delivered = ipc.setFan(false);
-            engine.onFanCommandResult(delivered, false);
-        }
+        sendFanCommand(false);
         cancelAlert();
         publishStatus();
         updateNotification();
@@ -701,15 +775,31 @@ public final class FanService extends Service {
     private void handleShutdown(ServicePolicy.Decision decision) {
         long now = now();
         prefs.setLastShutdownMs(now);
+        accPaused = false;
         cancelTest();
         cancelCooldown();
         stopTicking();
         if (decision.pauseAuto) {
             engine.stop();
         }
-        if (decision.sendFanOff && ipc != null) {
-            ipc.setDesiredState(false);
-            ipc.setFan(false);
+        if (decision.sendFanOff) {
+            // Same ordering rule as stopEverything(): record the real OFF
+            // result before unbind() and publishStatus().
+            if (ipc == null) {
+                engine.markActualUnknown();
+            } else {
+                ipc.setDesiredState(false);
+                if (!ipc.isConnected()) {
+                    engine.markActualUnknown();
+                } else {
+                    boolean delivered = ipc.setFan(false);
+                    if (delivered) {
+                        engine.onFanCommandResult(true, false);
+                    } else {
+                        engine.markActualUnknown();
+                    }
+                }
+            }
         }
         if (decision.cancelAlert) {
             cancelAlert();
@@ -771,9 +861,7 @@ public final class FanService extends Service {
         testActive = true;
         startTicking();
         if (decision.sendFanOn) {
-            ipc.setDesiredState(true);
-            boolean delivered = ipc.setFan(true);
-            engine.onFanCommandResult(delivered, true);
+            sendFanCommand(true);
         }
         publishStatus();
         updateNotification();
@@ -789,11 +877,7 @@ public final class FanService extends Service {
         }
         testActive = false;
         boolean previous = testPreviousDesired;
-        if (ipc != null) {
-            ipc.setDesiredState(previous);
-            boolean delivered = ipc.setFan(previous);
-            engine.onFanCommandResult(delivered, previous);
-        }
+        sendFanCommand(previous);
         publishStatus();
         updateNotification();
         updateAlert();
@@ -841,10 +925,16 @@ public final class FanService extends Service {
                 engine.getEmergencyTemp(),
                 ipc.isConnected(),
                 ipc.isCallbackRegistered(),
+                ipc.isCallbackRegistrationAttempted(),
                 accPaused,
                 ipc.getFeedbackStatus(),
                 now);
         lastStatus = status;
+        try {
+            FanWidgetProvider.refreshFromService(this);
+        } catch (Throwable throwable) {
+            Log.w(TAG, "widget refresh failed", throwable);
+        }
     }
 
     private void createNotificationChannels() {
@@ -1058,6 +1148,7 @@ public final class FanService extends Service {
         IntentFilter filter = new IntentFilter();
         filter.addAction(ACTION_ACC_OFF);
         filter.addAction(ACTION_ACC_ON);
+        filter.addAction(ACTION_RELOAD_SETTINGS);
         filter.addAction(Intent.ACTION_SHUTDOWN);
         filter.addAction(Intent.ACTION_SCREEN_ON);
         try {

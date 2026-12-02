@@ -100,6 +100,8 @@ public final class MsIpc {
     private boolean usingFallback;
     /** Cached so a notification build never calls into Binder. */
     private volatile boolean callbackRegistered;
+    /** True once a real 0x3f7 registration attempt was made on this link. */
+    private volatile boolean callbackRegistrationAttempted;
     private int connectAttempt;
     private int moduleId = DEFAULT_MODULE_ID;
     private int cmdId = DEFAULT_CMD_ID;
@@ -377,6 +379,14 @@ public final class MsIpc {
         return callbackRegistered;
     }
 
+    /**
+     * True when a real registration attempt was made on the current link.
+     * The UI uses this to distinguish "waiting" from "not supported".
+     */
+    public boolean isCallbackRegistrationAttempted() {
+        return callbackRegistrationAttempted;
+    }
+
     public FeedbackStatus getFeedbackStatus() {
         return feedbackStatus;
     }
@@ -475,6 +485,7 @@ public final class MsIpc {
             bindRequested = false;
             connected = false;
             callbackRegistered = false;
+            callbackRegistrationAttempted = false;
             statusChanged = feedbackStatus != FeedbackStatus.UNKNOWN;
             feedbackStatus = FeedbackStatus.UNKNOWN;
         }
@@ -623,6 +634,7 @@ public final class MsIpc {
 
         boolean registered = registerCallback(fetched);
         synchronized (lock) {
+            callbackRegistrationAttempted = true;
             callbackRegistered = registered;
             if (!registered) {
                 lastError = "feedback callback registration rejected";

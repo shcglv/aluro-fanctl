@@ -1187,14 +1187,22 @@ public final class FanCoreTest {
                 "service is not exported");
 
         NodeList receivers = document.getElementsByTagName("receiver");
-        checkEquals(1, receivers.getLength(), "one receiver declared");
-        Element receiver = (Element) receivers.item(0);
-        checkEquals(".BootReceiver", receiver.getAttributeNS(
+        Element bootReceiver = null;
+        for (int i = 0; i < receivers.getLength(); i++) {
+            Element candidate = (Element) receivers.item(i);
+            if (".BootReceiver".equals(candidate.getAttributeNS(
+                    ANDROID_NAMESPACE, "name"))) {
+                bootReceiver = candidate;
+                break;
+            }
+        }
+        checkTrue(bootReceiver != null, "boot receiver is declared");
+        checkEquals(".BootReceiver", bootReceiver.getAttributeNS(
                 ANDROID_NAMESPACE, "name"), "receiver class");
-        checkEquals("true", receiver.getAttributeNS(ANDROID_NAMESPACE, "exported"),
-                "boot receiver is exported");
+        checkEquals("true", bootReceiver.getAttributeNS(
+                ANDROID_NAMESPACE, "exported"), "boot receiver is exported");
         boolean bootAction = false;
-        NodeList actions = receiver.getElementsByTagName("action");
+        NodeList actions = bootReceiver.getElementsByTagName("action");
         for (int i = 0; i < actions.getLength(); i++) {
             Element action = (Element) actions.item(i);
             if ("android.intent.action.BOOT_COMPLETED".equals(
@@ -1205,8 +1213,17 @@ public final class FanCoreTest {
         checkTrue(bootAction, "boot receiver listens for BOOT_COMPLETED");
 
         NodeList activities = document.getElementsByTagName("activity");
-        checkEquals(1, activities.getLength(), "one headless activity declared");
-        Element activity = (Element) activities.item(0);
+        Element headlessActivity = null;
+        for (int i = 0; i < activities.getLength(); i++) {
+            Element candidate = (Element) activities.item(i);
+            if (".HeadlessActivity".equals(candidate.getAttributeNS(
+                    ANDROID_NAMESPACE, "name"))) {
+                headlessActivity = candidate;
+                break;
+            }
+        }
+        checkTrue(headlessActivity != null, "headless activity is declared");
+        Element activity = headlessActivity;
         checkEquals(".HeadlessActivity", activity.getAttributeNS(
                 ANDROID_NAMESPACE, "name"), "headless activity class");
         checkEquals("true", activity.getAttributeNS(ANDROID_NAMESPACE, "exported"),
