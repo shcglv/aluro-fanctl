@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Russian resources. Keep keys in sync with values/strings.xml. -->
+    <string name="app_name">Aluro Fan</string>
+    <string name="app_description">Тихий и надёжный контроль вентилятора для головных устройств FYT.</string>
+    <string name="app_license_name">Лицензия MIT</string>
+</resources>

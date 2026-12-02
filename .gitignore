@@ -1,0 +1,56 @@
+# Build and packaging output (never committed)
+build/
+out/
+bin/
+dist/
+*.apk
+*.aab
+*.idsig
+*.dex
+*.class
+*.jar
+
+# Signing material and local secrets (never committed)
+*.jks
+*.keystore
+*.p12
+*.pem
+*.env
+.env
+.env.*
+secrets.local.*
+
+# Logs and crash dumps
+*.log
+logs/
+*.hprof
+hs_err_pid*
+
+# Editor and IDE files
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+.project
+.classpath
+.settings/
+
+# Agent coordination state and local handoffs
+.agents/
+
+# Temporary files and OS metadata
+*.tmp
+*.temp
+*.bak
+*.orig
+*.rej
+*.swp
+*.swo
+*~
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Scratch generated while testing the toolchain locally
+scratch/

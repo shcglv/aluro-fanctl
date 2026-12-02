@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Aluro Fan v2.1 adaptive icon foreground.
+
+  A thin cyan ring (#38BDF8 -> #22D3EE) around a six-blade swept impeller.
+  No letters, no digits. The artwork stays inside the 72dp adaptive-icon safe
+  zone so launcher masks can crop freely.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Ring as a filled annulus (outer r=34.5dp, stroke 2.8dp). -->
+    <path
+        android:fillType="evenOdd"
+        android:pathData="M54,19.5 A34.5,34.5 0 1,0 54,88.5 A34.5,34.5 0 1,0 54,19.5 Z M54,22.3 A31.7,31.7 0 1,1 54,85.7 A31.7,31.7 0 1,1 54,22.3 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="20"
+                android:startY="20"
+                android:endX="88"
+                android:endY="88"
+                android:startColor="#38BDF8"
+                android:endColor="#22D3EE" />
+        </aapt:attr>
+    </path>
+
+    <!-- Blade 1. -->
+    <group android:pivotX="54" android:pivotY="54" android:rotation="0">
+        <path android:pathData="M51.78,47.89 C55.05,42.05 67.19,35.16 75.38,34.41 L77.01,36.34 C74.49,43.56 59.45,43.31 56.22,47.89 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="54" android:startY="54" android:endX="76" android:endY="34" android:startColor="#22D3EE" android:endColor="#38BDF8" />
+            </aapt:attr>
+        </path>
+    </group>
+
+    <!-- Blade 2. -->
+    <group android:pivotX="54" android:pivotY="54" android:rotation="60">
+        <path android:pathData="M51.78,47.89 C55.05,42.05 67.19,35.16 75.38,34.41 L77.01,36.34 C74.49,43.56 59.45,43.31 56.22,47.89 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="54" android:startY="54" android:endX="76" android:endY="34" android:startColor="#22D3EE" android:endColor="#38BDF8" />
+            </aapt:attr>
+        </path>
+    </group>
+
+    <!-- Blade 3. -->
+    <group android:pivotX="54" android:pivotY="54" android:rotation="120">
+        <path android:pathData="M51.78,47.89 C55.05,42.05 67.19,35.16 75.38,34.41 L77.01,36.34 C74.49,43.56 59.45,43.31 56.22,47.89 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="54" android:startY="54" android:endX="76" android:endY="34" android:startColor="#22D3EE" android:endColor="#38BDF8" />
+            </aapt:attr>
+        </path>
+    </group>
+
+    <!-- Blade 4. -->
+    <group android:pivotX="54" android:pivotY="54" android:rotation="180">
+        <path android:pathData="M51.78,47.89 C55.05,42.05 67.19,35.16 75.38,34.41 L77.01,36.34 C74.49,43.56 59.45,43.31 56.22,47.89 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="54" android:startY="54" android:endX="76" android:endY="34" android:startColor="#22D3EE" android:endColor="#38BDF8" />
+            </aapt:attr>
+        </path>
+    </group>
+
+    <!-- Blade 5. -->
+    <group android:pivotX="54" android:pivotY="54" android:rotation="240">
+        <path android:pathData="M51.78,47.89 C55.05,42.05 67.19,35.16 75.38,34.41 L77.01,36.34 C74.49,43.56 59.45,43.31 56.22,47.89 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="54" android:startY="54" android:endX="76" android:endY="34" android:startColor="#22D3EE" android:endColor="#38BDF8" />
+            </aapt:attr>
+        </path>
+    </group>
+
+    <!-- Blade 6. -->
+    <group android:pivotX="54" android:pivotY="54" android:rotation="300">
+        <path android:pathData="M51.78,47.89 C55.05,42.05 67.19,35.16 75.38,34.41 L77.01,36.34 C74.49,43.56 59.45,43.31 56.22,47.89 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="54" android:startY="54" android:endX="76" android:endY="34" android:startColor="#22D3EE" android:endColor="#38BDF8" />
+            </aapt:attr>
+        </path>
+    </group>
+
+    <!-- Hub: dark core with a thin cyan rim, drawn over the blade roots. -->
+    <path
+        android:fillColor="#0B1117"
+        android:strokeColor="#38BDF8"
+        android:strokeWidth="1.6"
+        android:pathData="M54,47.6 A6.4,6.4 0 1,0 54,60.4 A6.4,6.4 0 1,0 54,47.6 Z" />
+</vector>
