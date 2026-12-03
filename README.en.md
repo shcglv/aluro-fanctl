@@ -27,7 +27,7 @@ interface is shown in Russian; the English build uses the same layout.</sub>
 [![Android 10+ · FYT UIS7862/7870](https://img.shields.io/badge/Android-10%2B%20%C2%B7%20FYT%20UIS7862%2F7870-3ddc84)](#compatibility)
 [![No Internet permission](https://img.shields.io/badge/No%20Internet%20Permission-yes-2ea44f)](#permissions-and-privacy)
 [![Vibe-coded with AI](https://img.shields.io/badge/Vibe--Coded%20with%20AI-yes-8957e5)](#vibe-coded-with-ai)
-[![Tests](https://img.shields.io/badge/Tests-7%20suites%20%C2%B7%204%2C837%20checks-brightgreen)](#tests)
+[![Tests](https://img.shields.io/badge/Tests-7%20suites%20%C2%B7%204%2C845%20checks-brightgreen)](#tests)
 
 - **Package:** `com.aluro.fanctl`
 - **Version:** 1.0.1 (versionCode 2)
@@ -124,7 +124,7 @@ What that means in practice:
   libraries, no analytics, no auto-updater. The APK contains the app, the
   [Inter](https://github.com/rsms/inter) font files and Android framework
   references only.
-- **Tests instead of vibes.** 4,837 assertions across seven
+- **Tests instead of vibes.** 4,845 assertions across seven
   plain-JVM suites cover presets, emergency priority, manual timers, sensor
   classification, ACC transitions, layout profiles, RU/EN string parity, the
   manifest, the AMP / REM consent gate and the public documentation. The suite
@@ -351,7 +351,7 @@ The `DocsAndBrandTest` suite enumerates the repository with
 `git ls-files --cached --others --exclude-standard`, so a full run needs Git and
 a real checkout in addition to the JDK and the Android SDK.
 
-Current state: **7/7 suites pass — 4,837 assertions, 0 failed.**
+Current state: **7/7 suites pass — 4,845 assertions, 0 failed.**
 
 | Suite | What it covers |
 | --- | --- |
@@ -444,6 +444,16 @@ start.
 See [`LICENSE`](LICENSE) for the full MIT text. The bundled Inter fonts are
 distributed under the SIL Open Font License 1.1 — see
 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+
+## Support the project
+
+Aluro Fan is free: the author builds it for himself in his spare time. Donations
+are voluntary and do not buy support, features, priority or any warranty — see
+the [Disclaimer](#disclaimer).
+
+- **YooMoney** — [donation page](https://yoomoney.ru/fundraise/1LUGCID50GC.261203)
+- **TON (GRAM) / USDT (TON)** — `UQCWp90SdULq4eQbAyz6kX-5Eyk4d0kz44n7ob69dX6TAjvq`
+  (TON network only)
 
 ## Documentation
 

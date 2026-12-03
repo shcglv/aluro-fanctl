@@ -12,8 +12,10 @@ release.
 
 ## [Unreleased]
 
-Nothing yet. Work on the next version happens on `main` after the v1.0.1
-release; see the issue tracker for planned changes.
+### Added
+
+- **Donation section** — ЮMoney and TON/USDT details in both READMEs, plus
+  `.github/FUNDING.yml` for the GitHub Sponsor button.
 
 ## [1.0.1] — 2026-12-03
 

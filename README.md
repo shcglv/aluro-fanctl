@@ -26,7 +26,7 @@
 [![Android 10+ · FYT UIS7862/7870](https://img.shields.io/badge/Android-10%2B%20%C2%B7%20FYT%20UIS7862%2F7870-3ddc84)](#совместимость)
 [![No Internet permission](https://img.shields.io/badge/No%20Internet%20Permission-yes-2ea44f)](#разрешения-и-приватность)
 [![Vibe-coded with AI](https://img.shields.io/badge/Vibe--Coded%20with%20AI-yes-8957e5)](#сделано-с-помощью-ии)
-[![Tests](https://img.shields.io/badge/Tests-7%20suites%20%C2%B7%204%2C837%20checks-brightgreen)](#тесты)
+[![Tests](https://img.shields.io/badge/Tests-7%20suites%20%C2%B7%204%2C845%20checks-brightgreen)](#тесты)
 
 - **Пакет:** `com.aluro.fanctl`
 - **Версия:** 1.0.1 (versionCode 2)
@@ -124,7 +124,7 @@
   runtime-библиотек, аналитики и автообновления. В APK есть только приложение,
   файлы шрифта [Inter](https://github.com/rsms/inter) и ссылки на
   фреймворк Android.
-- **Тесты вместо «на глаз».** 4 837 проверок в семи JVM-наборах
+- **Тесты вместо «на глаз».** 4 845 проверок в семи JVM-наборах
   покрывают пресеты, приоритет аварии, ручные таймеры, классификацию датчиков,
   переходы ACC, профили вёрстки, паритет строк RU/EN, манифест, шлюз согласия
   AMP / REM и публичную документацию. Наборы работают без JUnit, Gradle и
@@ -354,7 +354,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tests\run-tests.ps1
 `git ls-files --cached --others --exclude-standard`, поэтому для полного прогона
 нужны Git и настоящий checkout, а не только JDK и Android SDK.
 
-Текущее состояние: **7/7 наборов проходят — 4 837 проверок,
+Текущее состояние: **7/7 наборов проходят — 4 845 проверок,
 0 ошибок.**
 
 | Набор | Что покрывает |
@@ -448,6 +448,16 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tests\run-tests.ps1
 Полный текст MIT — в [`LICENSE`](LICENSE). Шрифты Inter распространяются по
 лицензии SIL Open Font License 1.1 — см.
 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+
+## Поддержать проект
+
+Приложение бесплатное: автор делает его для себя в свободное время. Донат —
+дело добровольное: он не покупает поддержку, новые функции, приоритет или
+какую-либо гарантию — см. раздел [«Дисклеймер»](#дисклеймер).
+
+- **ЮMoney** — [страница сбора](https://yoomoney.ru/fundraise/1LUGCID50GC.261203)
+- **TON (GRAM) / USDT (TON)** — `UQCWp90SdULq4eQbAyz6kX-5Eyk4d0kz44n7ob69dX6TAjvq`
+  (перевод только в сети **TON**)
 
 ## Документация
 
