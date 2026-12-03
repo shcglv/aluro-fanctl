@@ -10,6 +10,8 @@ import org.w3c.dom.NodeList;
 
 import javax.xml.parsers.DocumentBuilderFactory;
 import java.io.File;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.LinkedHashMap;
@@ -39,6 +41,8 @@ public final class FanUiAndLayoutTest {
             "app/src/com/aluro/fanctl/GraphView.java";
     private static final String WIDGET_PROVIDER =
             "app/src/com/aluro/fanctl/FanWidgetProvider.java";
+    private static final String WIDGET_ACTION_RECEIVER =
+            "app/src/com/aluro/fanctl/WidgetActionReceiver.java";
     private static final String FAN_SERVICE =
             "app/src/com/aluro/fanctl/FanService.java";
     private static final String ENGINE =
@@ -125,6 +129,7 @@ public final class FanUiAndLayoutTest {
         testWidgetResources();
         testWidgetSizing();
         testWidgetSource();
+        testWidgetActionReceiver();
         testActivitySource();
         testStopAndPresentationWiring();
         testSensorResetAndFeedbackWiring();
@@ -706,13 +711,18 @@ public final class FanUiAndLayoutTest {
         checkTrue(source.contains("extends AppWidgetProvider"),
                 "FanWidgetProvider extends AppWidgetProvider");
         checkTrue(source.contains("public void onUpdate"), "widget has onUpdate");
-        checkTrue(source.contains("public void onReceive"), "widget has onReceive");
+        checkFalse(source.contains("public void onReceive"),
+                "widget provider does not intercept broadcasts itself");
         checkTrue(source.contains("onAppWidgetOptionsChanged"),
                 "widget adapts to 1x1 resizes");
         checkTrue(source.contains("refreshFromService"),
                 "service ticks refresh the widget");
         checkTrue(source.contains("ACTION_CYCLE_PRESET"),
                 "one tap cycles the preset");
+        checkTrue(source.contains("WidgetActionReceiver.class"),
+                "widget click targets the non-exported action receiver");
+        checkTrue(source.contains("FLAG_IMMUTABLE"),
+                "widget click pending intent is immutable");
         checkFalse(source.contains("AlarmManager"),
                 "widget uses no alarm manager");
         checkFalse(stripComments(source).contains("updatePeriodMillis"),
@@ -743,16 +753,58 @@ public final class FanUiAndLayoutTest {
                         android.appwidget.AppWidgetManager.class, int[].class)
                         != null,
                 "widget onUpdate signature");
-        checkTrue(provider.getDeclaredMethod("onReceive",
-                        android.content.Context.class,
-                        android.content.Intent.class) != null,
-                "widget onReceive signature");
+        boolean declaresOnReceive = false;
+        for (Method method : provider.getDeclaredMethods()) {
+            if ("onReceive".equals(method.getName())) {
+                declaresOnReceive = true;
+            }
+        }
+        checkFalse(declaresOnReceive,
+                "AppWidgetProvider handles lifecycle broadcasts, not custom actions");
 
         String service = readText(new File(root, FAN_SERVICE));
         checkTrue(service.contains("FanWidgetProvider.refreshFromService"),
                 "FanService refreshes the widget on published status");
         checkTrue(service.contains("ACTION_RELOAD_SETTINGS"),
                 "service supports the reload action");
+    }
+
+    /**
+     * The widget action must not travel through the exported provider. It is
+     * handled by a non-exported receiver reached only through this app's own
+     * immutable PendingIntent.
+     */
+    private static void testWidgetActionReceiver() throws Exception {
+        File root = repoRoot();
+        File receiverFile = new File(root, WIDGET_ACTION_RECEIVER);
+        checkTrue(receiverFile.isFile(), "widget action receiver exists");
+        String source = readText(receiverFile);
+        checkTrue(source.contains("extends BroadcastReceiver"),
+                "WidgetActionReceiver extends BroadcastReceiver");
+        checkTrue(source.contains("FanWidgetProvider.ACTION_CYCLE_PRESET"),
+                "receiver accepts the widget cycle action");
+        checkTrue(source.contains("FanWidgetProvider.cyclePreset"),
+                "receiver reuses the widget preset cycle logic");
+        checkFalse(source.contains("sendBroadcast"),
+                "receiver never forwards or re-broadcasts the action");
+
+        Class<?> receiver = Class.forName("com.aluro.fanctl.WidgetActionReceiver",
+                false, FanUiAndLayoutTest.class.getClassLoader());
+        checkTrue(android.content.BroadcastReceiver.class.isAssignableFrom(receiver),
+                "WidgetActionReceiver is a BroadcastReceiver at runtime");
+        checkTrue(receiver.getDeclaredMethod("onReceive",
+                        android.content.Context.class,
+                        android.content.Intent.class) != null,
+                "receiver onReceive signature");
+
+        Class<?> provider = Class.forName("com.aluro.fanctl.FanWidgetProvider",
+                false, FanUiAndLayoutTest.class.getClassLoader());
+        Method cycle = provider.getDeclaredMethod("cyclePreset",
+                android.content.Context.class);
+        checkTrue(Modifier.isStatic(cycle.getModifiers()),
+                "preset cycling is a static helper shared with the receiver");
+        checkFalse(Modifier.isPrivate(cycle.getModifiers()),
+                "preset cycling is reachable from the non-exported receiver");
     }
 
     // ------------------------------------------------------------------
@@ -1013,6 +1065,22 @@ public final class FanUiAndLayoutTest {
                 ((Element) meta.item(0)).getAttributeNS(ANDROID_NAMESPACE,
                         "resource"),
                 "widget provider meta-data resource");
+
+        Element widgetAction = null;
+        for (int i = 0; i < receivers.getLength(); i++) {
+            Element candidate = (Element) receivers.item(i);
+            if (".WidgetActionReceiver".equals(candidate.getAttributeNS(
+                    ANDROID_NAMESPACE, "name"))) {
+                widgetAction = candidate;
+            }
+        }
+        checkTrue(widgetAction != null, "widget action receiver is declared");
+        checkEquals("false",
+                widgetAction.getAttributeNS(ANDROID_NAMESPACE, "exported"),
+                "widget action receiver is not exported");
+        checkEquals(0,
+                widgetAction.getElementsByTagName("intent-filter").getLength(),
+                "widget action receiver has no intent filter");
 
         checkFalse(document.getDocumentElement().hasAttributeNS(
                         ANDROID_NAMESPACE, "sharedUserId"),

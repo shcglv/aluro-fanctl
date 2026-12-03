@@ -54,6 +54,13 @@
                 android:resource="@xml/fan_widget_info" />
         </receiver>
 
+        <!-- Widget clicks only. Not exported: the click PendingIntent is sent
+             with this app's identity. Arbitrary apps cannot send a direct
+             broadcast here; only the widget host can fire that PendingIntent. -->
+        <receiver
+            android:name=".WidgetActionReceiver"
+            android:exported="false" />
+
         <activity
             android:name=".HeadlessActivity"
             android:excludeFromRecents="true"

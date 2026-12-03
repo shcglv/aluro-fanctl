@@ -16,7 +16,9 @@ import java.util.Locale;
  * Compact 2×1 home-screen widget (resizable down to 1×1).
  *
  * <p>The widget shows the smoothed SoC temperature, a coloured fan indicator
- * and the current preset. Tapping it cycles the preset. It never uses
+ * and the current preset. Tapping it cycles the preset through the
+ * non-exported {@link WidgetActionReceiver}: this provider stays exported only
+ * because the system delivers {@code APPWIDGET_UPDATE} to it. It never uses
  * {@code updatePeriodMillis} alarms: the foreground service calls
  * {@link #refreshFromService(Context)} after each tick, and the widget only
  * rebuilds its RemoteViews when the visible state actually changes.</p>
@@ -25,7 +27,10 @@ public final class FanWidgetProvider extends AppWidgetProvider {
 
     private static final String TAG = "AluroFanWidget";
 
-    /** Broadcast action used by the widget click to cycle the preset. */
+    /**
+     * Broadcast action used by the widget click to cycle the preset. It is
+     * handled by {@link WidgetActionReceiver}, never by this exported provider.
+     */
     public static final String ACTION_CYCLE_PRESET =
             "com.aluro.fanctl.action.WIDGET_CYCLE_PRESET";
 
@@ -63,23 +68,20 @@ public final class FanWidgetProvider extends AppWidgetProvider {
         }
     }
 
-    @Override
-    public void onReceive(Context context, Intent intent) {
-        if (context == null || intent == null) {
-            return;
-        }
-        if (ACTION_CYCLE_PRESET.equals(intent.getAction())) {
-            cyclePreset(context);
-            return;
-        }
-        super.onReceive(context, intent);
-    }
-
     // ------------------------------------------------------------------
     // Actions
     // ------------------------------------------------------------------
 
-    private static void cyclePreset(Context context) {
+    /**
+     * Cycles to the next preset, asks the running service to reload its
+     * settings and repaints every widget instance.
+     *
+     * <p>Package-private on purpose: the only caller is the non-exported
+     * {@link WidgetActionReceiver}. Keeping the action out of the exported
+     * provider means an arbitrary application cannot flip the preset by
+     * broadcasting directly to that provider.</p>
+     */
+    static void cyclePreset(Context context) {
         try {
             Prefs prefs = new Prefs(context);
             prefs.setPreset(nextPreset(prefs.preset()));
@@ -280,7 +282,11 @@ public final class FanWidgetProvider extends AppWidgetProvider {
     }
 
     private static PendingIntent cyclePendingIntent(Context context) {
-        Intent intent = new Intent(context, FanWidgetProvider.class);
+        // Explicit component + immutable flags: the broadcast is sent with this
+        // app's identity, so the non-exported receiver accepts it. Arbitrary
+        // apps cannot address that receiver directly; only the widget host can
+        // fire this PendingIntent.
+        Intent intent = new Intent(context, WidgetActionReceiver.class);
         intent.setAction(ACTION_CYCLE_PRESET);
         return PendingIntent.getBroadcast(context, REQUEST_CYCLE, intent,
                 PENDING_INTENT_FLAGS);

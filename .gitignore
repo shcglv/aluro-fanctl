@@ -39,6 +39,9 @@ hs_err_pid*
 # Agent coordination state and local handoffs
 .agents/
 
+# Local planning notes that contain machine-specific paths; never published
+/ROADMAP_FANCTL.md
+
 # Temporary files and OS metadata
 *.tmp
 *.temp
