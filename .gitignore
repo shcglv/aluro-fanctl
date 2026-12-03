@@ -41,6 +41,7 @@ hs_err_pid*
 
 # Local planning notes that contain machine-specific paths; never published
 /ROADMAP_FANCTL.md
+/ROADMAP_V1_0_1.md
 
 # Temporary files and OS metadata
 *.tmp

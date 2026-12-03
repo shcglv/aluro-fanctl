@@ -158,7 +158,7 @@
     <string name="system_module">Module</string>
     <string name="system_cmd">Command</string>
     <string name="system_module_hint">For non-standard FYT firmware. Defaults: 4 / 7.</string>
-    <string name="system_duduos_note">Keep the stock fan switch in the DUDUOS settings enabled, otherwise the head unit may cut power to the fan.</string>
+    <string name="system_stock_switch_note">Keep the stock fan switch in the firmware settings enabled, otherwise the head unit may cut power to the fan.</string>
     <string name="system_about">About</string>
     <string name="about_version">Aluro Fan v%1$s</string>
     <string name="about_license">License: MIT</string>

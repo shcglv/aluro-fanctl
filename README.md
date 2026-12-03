@@ -1,269 +1,317 @@
-# Aluro Fan
+<p align="center">
+  <img src="docs/assets/app-icon.png" width="128" height="128" alt="Aluro Fan">
+</p>
 
-**English** | [Русский](README.ru.md)
+<h1 align="center">Aluro Fan</h1>
+
+<p align="center">
+  Тихая работа вентилятора зимой и защита магнитолы от перегрева летом.<br>
+  Температурное управление вентилятором для головных устройств FYT — без облака
+  и без ручных ползунков.
+</p>
+
+**Русский** | [English](README.en.md)
+
+**[Последний релиз →](https://github.com/shcglv/aluro-fanctl/releases/latest)**
+
+|  |  |
+|:--:|:--:|
+| <img src="docs/screenshots/overview-ru.png" width="480" alt="Обзор"><br>**Обзор** | <img src="docs/screenshots/sensors-ru.png" width="480" alt="Датчики"><br>**Датчики** |
+| <img src="docs/screenshots/settings-ru.png" width="480" alt="Настройки"><br>**Настройки** | <img src="docs/screenshots/system-ru.png" width="480" alt="Система"><br>**Система** |
+
+<sub>Снято на тестовом головном устройстве, обрезано по окну приложения.
+Интерфейс показан на русском; английская сборка использует ту же вёрстку.</sub>
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-2ea44f)](LICENSE)
-[![Android 10+ · FYT UIS7862/7870](https://img.shields.io/badge/Android-10%2B%20%C2%B7%20FYT%20UIS7862%2F7870-3ddc84)](#compatibility)
-[![No Internet permission](https://img.shields.io/badge/No%20Internet%20Permission-yes-2ea44f)](#permissions-and-privacy)
-[![Vibe-coded with AI](https://img.shields.io/badge/Vibe--Coded%20with%20AI-yes-8957e5)](#vibe-coded-with-ai)
-[![Tests](https://img.shields.io/badge/Tests-5%20suites%20%C2%B7%202%2C599%20checks-brightgreen)](#tests)
+[![Android 10+ · FYT UIS7862/7870](https://img.shields.io/badge/Android-10%2B%20%C2%B7%20FYT%20UIS7862%2F7870-3ddc84)](#совместимость)
+[![No Internet permission](https://img.shields.io/badge/No%20Internet%20Permission-yes-2ea44f)](#разрешения-и-приватность)
+[![Vibe-coded with AI](https://img.shields.io/badge/Vibe--Coded%20with%20AI-yes-8957e5)](#сделано-с-помощью-ии)
+[![Tests](https://img.shields.io/badge/Tests-7%20suites%20%C2%B7%204%2C837%20checks-brightgreen)](#тесты)
 
-**Quiet fan control for FYT Android head units.** Aluro Fan reads the SoC
-temperature from the kernel, decides when the cooling fan should run, and talks
-to the stock FYT service over Binder — so the cabin stays quiet in winter and
-the tablet stays cool in summer, without you touching a slider.
-
-- **Package:** `com.aluro.fanctl`
-- **Version:** 1.0.0 (versionCode 1)
-- **Platform:** Android 10+ (`minSdk 29`, `targetSdk 29`), FYT UIS7862 / UIS7870 family
-- **License:** MIT (application), Inter font under SIL OFL 1.1
-- **Network access:** none. The app does not request `INTERNET`.
+- **Пакет:** `com.aluro.fanctl`
+- **Версия:** 1.0.1 (versionCode 2)
+- **Платформа:** Android 10+ (`minSdk 29`, `targetSdk 29`), семейство FYT UIS7862 / UIS7870
+- **Лицензия:** MIT (приложение), шрифт Inter — SIL OFL 1.1
+- **Сеть:** отсутствует. Приложение не запрашивает `INTERNET`.
 
 ---
 
-## Why it exists
+## Почему вентилятор шумит в стоке (линия AMP / REM)
 
-Many FYT head units have a small fan behind the screen, but the stock firmware
-either runs it permanently (noise, dust, wear) or leaves it to a hardware
-switch. Aluro Fan makes that fan *temperature-driven*:
+На многих головных устройствах FYT вывод вентилятора завязан на ту же линию,
+что и сигнал включения внешнего усилителя — `REM / AMP_POW`. Этой линией
+управляет штатный сервис `com.syu.ms`, и в стоке вентилятор часто включается
+вместе с питанием усилителя, а не по температуре SoC: он шумит, тянет пыль и
+изнашивается даже тогда, когда охлаждение не нужно.
 
-- **Winter / quiet driving** — the fan stays off until the SoC really warms up.
-- **Summer / traffic jams** — the fan starts earlier and keeps running through
-  short temperature dips instead of chattering on and off.
-- **Overheating outranks automatic control and a manual "off"** — at the
-  emergency threshold the fan is forced on, even during a manual "off". Only an
-  explicit **Stop** is a full user override: it clears the overheat alarm, stops
-  the control loop and turns the fan off when "Turn off when the service stops"
-  is enabled (the default). Ignition-off and shutdown handling also end
-  automatic control and clear the latch.
+> [!WARNING]
+> **Линия `AMP / REM` (`REM / AMP_POW`).** Если к проводу `REM / AMP_POW`
+> подключён внешний усилитель или активный сабвуфер, выключение вентилятора
+> будет выключать и усилитель: пропадёт звук, появятся щелчки, аудиосистема
+> будет работать некорректно. Если внешний усилитель подключён по `REM`,
+> использовать приложение не рекомендуется — либо разведите питание
+> вентилятора и `REM` аппаратно.
 
-Everything is decided on the device. No account, no cloud, no telemetry, no
-ads, no analytics, no web view.
+Приложение не отправляет ни одной команды, пока вы явно не подтвердите это
+предупреждение при первом запуске: до подтверждения управление заблокировано
+целиком, включая авторежим, автостарт и виджет.
 
-## Features
+## Возможности
 
-- **Four presets, one tap each**
-  - *Quiet / Winter* — on 64 °C, off 52 °C, poll 5 s, min on 30 s, min off 90 s, start delay 25 s
-  - *Standard* (default) — on 58 °C, off 48 °C, poll 5 s, min on 30 s, min off 60 s, start delay 20 s
-  - *Hot / Summer* — on 50 °C, off 42 °C, poll 3 s, min on 45 s, min off 30 s, start delay 10 s
-  - *Custom* — your own thresholds and timings
-- **Overheat protection and watchdog** — emergency threshold is
-  `max(configured, onTemp + 6)` (default 80 °C), latched until the temperature
-  falls 8 °C below it. A watchdog warns when the fan has been running for five
-  minutes but the temperature still sits at `onTemp + 8` or above.
-- **Manual control with an honest timer** — "On 15 min" / "Off 15 min" with a
-  live countdown. When the timer expires the engine returns to the mode that
-  was active before the command (AUTO or STOPPED), never to a silent AUTO.
-- **Sensor inspector** — lists every `/sys/class/thermal/thermal_zone*` with its
-  type, temperature and classification. Exclude a lying sensor or promote
-  another one with one tap. Battery, charger and fuel-gauge zones are ignored by
-  default, and negative cold-start temperatures are valid.
-- **Real feedback, no invented state** — the UI distinguishes *running* from
-  *command sent*, and the System screen shows whether the MCU actually confirmed
-  the fan state (`0x3f7`) or whether only the command was sent.
-- **Adaptive UI from 1024×600 to ultrawide and portrait** — three layout modes
-  (`COMPACT_PORTRAIT`, `LANDSCAPE_STANDARD`, `ULTRAWIDE`), 48 dp touch targets,
-  text in `sp`, no clipped card heights, and graceful handling of split-screen
-  and font scales up to 1.5×.
-- **Session graph** — smoothed temperature curve, dashed thresholds, shaded
-  intervals where the fan was on, and a time-weighted session summary
-  (on-time %, cycles, min/max).
-- **Home-screen widget** — a 2×1 card (resizable to 1×1) with the SoC
-  temperature, fan indicator, current preset and one-tap preset cycling. It is
-  refreshed by the service, not by wake-up alarms.
-- **ACC-aware lifecycle** — reacts to the ignition broadcasts published by Aluro
-  Companion (`ACTION_ACC_OFF` / `ACTION_ACC_ON`), to `ACTION_SHUTDOWN` and to
-  `ACTION_SCREEN_ON`, and re-asserts the desired fan state every 60 s so the
-  stock service cannot quietly override it.
-- **Truly zero network footprint** — no `INTERNET`, no location, no
-  `ACCESS_NETWORK_STATE`, no `sharedUserId`, no analytics SDK, no crash
-  reporter. Settings live in one private `SharedPreferences` file.
-- **Bilingual** — complete English and Russian resources, no hard-coded UI
-  strings in Java.
+- **Четыре пресета, по одному нажатию**
+  - *Тихий / Зима* — вкл 64 °C, выкл 52 °C, опрос 5 с, держать вкл 30 с, пауза после выкл 90 с, задержка старта 25 с
+  - *Стандарт* (по умолчанию) — вкл 58 °C, выкл 48 °C, опрос 5 с, держать вкл 30 с, пауза после выкл 60 с, задержка старта 20 с
+  - *Жара / Лето* — вкл 50 °C, выкл 42 °C, опрос 3 с, держать вкл 45 с, пауза после выкл 30 с, задержка старта 10 с
+  - *Свой* — собственные пороги и тайминги
+- **Защита от перегрева и watchdog** — аварийный порог равен
+  `max(заданный, onTemp + 6)` (по умолчанию 80 °C) и сбрасывается только на
+  8 °C ниже. Watchdog предупреждает, если вентилятор работает пять минут, а
+  температура не опускается ниже `onTemp + 8`.
+- **Ручной режим с честным таймером** — «Вкл 15 мин» / «Выкл 15 мин» с живым
+  обратным отсчётом. По истечении таймера движок возвращается ровно в то
+  состояние (`AUTO` или `STOPPED`), которое было до ручной команды, а не
+  включает молча AUTO.
+- **Инспектор датчиков** — список всех `/sys/class/thermal/thermal_zone*` с
+  типом, температурой и классификацией. Врущий датчик можно исключить, а нужный
+  — сделать приоритетным, всё в один тап. Зоны АКБ, зарядки и топливного датчика
+  игнорируются по умолчанию, а отрицательные температуры холодного старта
+  считаются валидными.
+- **Честная обратная связь** — интерфейс различает «работает» и «команда
+  отправлена», а экран «Система» показывает, подтвердил ли MCU состояние
+  вентилятора (`0x3f7`) или команда была только отправлена.
+- **Адаптивный интерфейс от 1024×600 до ultrawide и портрета** — три режима
+  вёрстки (`COMPACT_PORTRAIT`, `LANDSCAPE_STANDARD`, `ULTRAWIDE`), элементы не
+  меньше 48 dp, текст в `sp`, никаких обрезанных высот карточек, корректная
+  работа в split-screen и при системном шрифте до 1.5×.
+- **График сессии** — сглаженная кривая температуры, пунктирные пороги,
+  подсветка интервалов работы вентилятора и статистика с честным расчётом
+  времени (процент работы, число циклов, минимум/максимум).
+- **Виджет рабочего стола** — карточка 2×1 с температурой SoC, точкой состояния
+  вентилятора и текущим пресетом; при ширине меньше 110 dp
+  (`WidgetSizePolicy`) автоматически включается компактный вид 1×1.
+  Обновляется сервисом, а не будильниками.
+- **Жизненный цикл с учётом ACC** — реакция на широковещательные интенты
+  зажигания `com.aluro.fanctl.action.ACC_OFF` / `ACC_ON` от любого приложения
+  автоматизации, на `ACTION_SHUTDOWN` и `ACTION_SCREEN_ON`, плюс тихое
+  подтверждение желаемого состояния раз в 60 с, чтобы штатный сервис не мог
+  незаметно переключить вентилятор.
+- **Нулевой сетевой след** — нет `INTERNET`, геолокации,
+  `ACCESS_NETWORK_STATE`, `sharedUserId`, SDK аналитики и сборщика падений.
+  Настройки лежат в одном приватном файле `SharedPreferences`.
+- **Два языка** — полные ресурсы EN и RU, без захардкоженных строк в Java.
 
-## Vibe-coded with AI
+### Виджет
 
-This application was written by **AI coding agents** from a human-authored
-specification. That is said openly, because you deserve to know what you are
-installing — and because "an AI wrote it" is neither a quality claim nor an
-excuse.
+Широкая карточка 2×1 показывает температуру SoC, точку состояния вентилятора и
+текущий пресет; один тап по карточке переключает пресет. При ширине меньше
+110 dp (`WidgetSizePolicy`) используется компактная вёрстка 1×1 с температурой и
+точкой состояния. Виджет обновляет сервис — периодических будильников нет.
 
-What that means in practice:
+## Сделано с помощью ИИ
 
-- **No black box.** Every decision that touches the fan lives in plain Java 8
-  classes with no Android imports (`FanControllerEngine`, `TempReader`,
-  `ServicePolicy`, `LayoutProfile`, `SessionStats`). You can read the rules and
-  the tests side by side.
-- **No dependency to trust.** No Gradle, no AndroidX, no third-party runtime
-  libraries, no analytics, no auto-updater. The APK contains the app, the
-  [Inter](https://github.com/rsms/inter) font files and Android framework
-  references only.
-- **Tests instead of vibes.** 2,599 assertions across five plain-JVM suites
-  cover presets, emergency priority, manual timers, sensor classification,
-  ACC transitions, layout profiles, RU/EN string parity and the manifest. The
-  suite runs without JUnit, Gradle or an emulator.
-- **Human review and live validation on a real head unit.** The code and this
-  documentation are reviewed by the project maintainer. v1.0.0 was checked on a
-  FYT UIS7862 unit running Android 10; the results, including what did not
-  pass, are listed under [Known limitations](#known-limitations), and the
-  screenshots were privacy-audited. Compatibility with other firmware still has
-  to be verified on that firmware.
+Приложение написано **ИИ-агентами** по техническому заданию, которое
+подготовил человек. Об этом сказано прямо, потому что вы имеете право знать, что
+устанавливаете, и потому что «это написал ИИ» — не аргумент качества и не
+оправдание.
 
-If you find a bug that an AI should have caught, please open a
-[bug report](.github/ISSUE_TEMPLATE/bug_report.md). That is exactly how the
-project gets better.
+Что это означает на практике:
 
-## How it works
+- **Никакого чёрного ящика.** Все решения, касающиеся вентилятора, находятся в
+  обычных классах Java 8 без импортов Android (`FanControllerEngine`,
+  `TempReader`, `ServicePolicy`, `LayoutProfile`, `SessionStats`). Правила и
+  тесты можно читать рядом.
+- **Нет зависимостей, которым нужно доверять.** Нет Gradle, AndroidX, сторонних
+  runtime-библиотек, аналитики и автообновления. В APK есть только приложение,
+  файлы шрифта [Inter](https://github.com/rsms/inter) и ссылки на
+  фреймворк Android.
+- **Тесты вместо «на глаз».** 4 837 проверок в семи JVM-наборах
+  покрывают пресеты, приоритет аварии, ручные таймеры, классификацию датчиков,
+  переходы ACC, профили вёрстки, паритет строк RU/EN, манифест, шлюз согласия
+  AMP / REM и публичную документацию. Наборы работают без JUnit, Gradle и
+  эмулятора.
+- **Ревью человеком и живая проверка на реальном ГУ.** Код и документацию
+  проверяет сопровождающий проекта. Релиз v1.0.0 проверен на ГУ FYT UIS7862 под
+  Android 10: результаты, включая всё, что не сработало, перечислены в разделе
+  [«Известные ограничения»](#известные-ограничения), а скриншоты прошли аудит
+  приватности. Совместимость с другими прошивками по-прежнему нужно проверять
+  на этих прошивках.
+
+Если вы нашли ошибку, которую должен был поймать ИИ, откройте
+[отчёт об ошибке](.github/ISSUE_TEMPLATE/bug_report.md). Именно так проект
+становится лучше.
+
+## Как это работает
 
 ```text
  ┌───────────────────────────────────┐
- │ /sys/class/thermal/thermal_zone*  │  kernel sysfs, read-only
- │   type, temp  (milli-°C)          │  read on a background thread
+ │ /sys/class/thermal/thermal_zone*  │  sysfs ядра, только чтение
+ │   type, temp  (милли-°C)          │  чтение в фоновом потоке
  └────────────────┬──────────────────┘
                   ▼
  ┌───────────────────────────────────┐
  │ TempReader                        │  PRIORITY / IGNORED_BATTERY /
- │   classifies every zone           │  OTHER / INVALID, −40…+150 °C
+ │   классифицирует все зоны         │  OTHER / INVALID, −40…+150 °C
  └────────────────┬──────────────────┘
                   ▼
  ┌───────────────────────────────────┐
- │ FanControllerEngine               │  pure Java 8 state machine
- │   3-sample smoothing              │  presets, hysteresis (off ≤ on−4),
- │   2-sample confirmation           │  minOn/minOff, start delay,
- │   emergency · watchdog · manual   │  deterministic Clock for tests
+ │ FanControllerEngine               │  чистый автомат на Java 8
+ │   сглаживание по 3 замерам        │  пресеты, гистерезис (выкл ≤ вкл−4),
+ │   подтверждение по 2 замерам      │  minOn/minOff, задержка старта,
+ │   авария · watchdog · ручной режим│  управляемые часы для тестов
  └────────────────┬──────────────────┘
                   ▼
  ┌───────────────────────────────────┐
- │ FanService                        │  foreground service, one worker
- │   tick loop, notification, ACC    │  thread for all sysfs/Binder I/O
+ │ FanService                        │  foreground-сервис, один рабочий
+ │   тик-цикл, уведомление, ACC      │  поток для sysfs и Binder
  └───────┬───────────────────┬───────┘
          ▼                   ▼
  ┌────────────────┐   ┌──────────────────────────────┐
  │ MsIpc          │   │ 0x3f7 IModuleCallback         │
- │ Binder client  │   │ CONFIRMED_ON/OFF when the MCU │
- │ module 4, cmd 7│   │ answers; SENT_ON/OFF otherwise│
+ │ Binder-клиент  │   │ CONFIRMED_ON/OFF, если MCU    │
+ │ модуль 4, cmd 7│   │ ответил; иначе SENT_ON/OFF    │
  └───────┬────────┘   └──────────────▲───────────────┘
          ▼                           │
  ┌───────────────────────────────────┴┐
- │ com.syu.ms  (IRemoteToolkit)       │  stock FYT system service
+ │ com.syu.ms  (IRemoteToolkit)       │  штатный сервис FYT
  └────────────────────────────────────┘
 ```
 
-Decision priority inside the engine, highest first:
+Приоритет решений внутри движка, сверху вниз:
 
-1. **Emergency** (`temp ≥ emergency`) — force the fan on, even during a manual
-   OFF; the alert clears 8 °C below the threshold.
-2. **Watchdog** — warn if `temp ≥ onTemp + 8` for five minutes while the fan is
-   supposed to be running. It never silently changes the request.
-3. **Manual ON/OFF** — bounded by the 15-minute timer and then restored to the
-   pre-command mode.
-4. **Automatic** — smoothing, confirmation, hysteresis, `minOn` / `minOff` and
-   the start delay; a rise of +4 °C within 10 s skips only the two-sample
-   confirmation, never the relay-protection timers.
+1. **Авария** (`temp ≥ emergency`) — принудительно включить вентилятор даже при
+   ручном «Выкл»; тревога снимается на 8 °C ниже порога.
+2. **Watchdog** — предупреждение, если `temp ≥ onTemp + 8` держится пять минут
+   при работающем вентиляторе. Он никогда не меняет запрошенное состояние
+   молча.
+3. **Ручной режим ON/OFF** — ограничен таймером 15 минут, затем возврат в
+   состояние, которое было до команды.
+4. **Автоматика** — сглаживание, подтверждение, гистерезис, `minOn` / `minOff`
+   и задержка старта; рост на +4 °C за 10 с пропускает только двухзамерное
+   подтверждение, но не защитные таймеры реле.
 
-Missing or non-numeric sensor data (`NaN`, out-of-range) never changes the fan
-state; the service reports "waiting for data" instead.
+Отсутствующие или некорректные данные (`NaN`, выход за диапазон) никогда не
+меняют состояние вентилятора: сервис честно сообщает «ожидание данных».
 
-## Compatibility
+## Совместимость
 
-- **Designed for FYT head units** in the UIS7862 / UIS7870 family running
-  Android 10 or newer (`minSdk 29`), where the stock service is
-  `com.syu.ms` and the fan is driven by module `4`, command `7`.
-- **MCU feedback `0x3f7` is resolved at runtime.** Some `ms` builds accept the
-  `IModuleCallback` registration, some reject it, and some never send a
-  callback. Aluro Fan never guesses: when a real callback arrives the state
-  shows `CONFIRMED_ON` / `CONFIRMED_OFF`; without it the state stays
-  `SENT_ON` / `SENT_OFF`, and the System screen says "sent, not confirmed".
-  This is intentional honesty, not a bug.
-- **Non-standard firmware:** module and command IDs are configurable in the
-  System screen (defaults `4` / `7`).
-- **DUDUOS:** keep the stock fan switch in the DUDUOS settings **enabled**.
-  Some firmware cuts power to the fan when that switch is off, and no
-  application-side command can override a hardware power cut.
-- **Autostart:** add Aluro Fan to the DUDUOS autostart whitelist and disable
-  battery optimisation for it, otherwise Android may kill the foreground
-  service after boot or during sleep.
-- **Aluro Companion (optional):** Companion can start Aluro Fan through its
-  exported headless entry point and broadcasts ignition events
-  (`com.aluro.companion.ACTION_ACC_OFF` / `ACTION_ACC_ON`). Integration is
-  optional; on the test unit the package-change broadcast was not delivered, so
-  see [Known limitations](#known-limitations). Aluro Fan works standalone.
-- **No root required.** Nothing is mounted read-write; sysfs thermal zones are
-  world-readable on these units.
+- **Спроектировано для головных устройств на платформе FYT** (`com.syu.ms`)
+  семейства UIS7862 / UIS7870 с Android 10 или новее (`minSdk 29`), где
+  вентилятор управляется модулем `4`, командой `7`.
+- **Подтверждение MCU `0x3f7` определяется в рантайме.** Одни сборки `ms`
+  принимают регистрацию `IModuleCallback`, другие отклоняют её, третьи никогда
+  не присылают callback. Aluro Fan не угадывает: при реальном callback
+  состояние показывается как `CONFIRMED_ON` / `CONFIRMED_OFF`, без него —
+  `SENT_ON` / `SENT_OFF`, и экран «Система» пишет «отправлено, без
+  подтверждения». Это осознанная честность, а не баг.
+- **Нестандартные прошивки:** номера модуля и команды настраиваются на экране
+  «Система» (по умолчанию `4` / `7`).
+- **Штатный тумблер вентилятора** в настройках прошивки должен оставаться
+  **включённым**: часть прошивок снимает питание вентилятора при выключенном
+  тумблере, и никакая команда из приложения это не обойдёт.
+- **Внешняя автоматизация (опционально).** Приложение принимает `START`,
+  `MANUAL_ON` и `MANUAL_OFF` через экспортированную headless-точку входа и
+  слушает широковещательные интенты зажигания
+  `com.aluro.fanctl.action.ACC_OFF` / `ACC_ON`. Это обычные Android-интенты:
+  их может отправлять любое приложение автоматизации, которому известно
+  состояние зажигания. Aluro Fan работает и сам по себе.
+- **Root не нужен.** Ничего не монтируется на запись; sysfs-зоны на этих
+  устройствах доступны на чтение.
 
-## Install
+## Установка
 
-1. Download `com.aluro.fanctl-v1.0.0.apk` and `SHA256SUMS.txt` from the
-   [GitHub Releases page](https://github.com/shcglv/aluro-fanctl/releases).
-2. Verify the checksum (optional but recommended):
-
-   ```powershell
-   Get-FileHash .\com.aluro.fanctl-v1.0.0.apk -Algorithm SHA256
-   ```
-
-3. Copy the APK to the head unit and install it, or use ADB if you have it
-   enabled:
+1. Скачайте `com.aluro.fanctl-v1.0.1.apk` и `SHA256SUMS.txt` со страницы
+   [GitHub Releases](https://github.com/shcglv/aluro-fanctl/releases).
+2. Проверьте контрольную сумму (необязательно, но полезно):
 
    ```powershell
-   adb install -r .\com.aluro.fanctl-v1.0.0.apk
+   Get-FileHash .\com.aluro.fanctl-v1.0.1.apk -Algorithm SHA256
    ```
 
-4. Open **Aluro Fan → Overview**, turn **AUTO** on and pick a preset there.
-5. In **Settings**, open the system battery-optimisation and app-settings pages
-   and allow the app to run in the background. Autostart (the DUDUOS whitelist)
-   is managed in the DUDUOS settings — the app cannot change it.
+3. Скопируйте APK на головное устройство и установите его — или используйте
+   ADB, если он у вас включён:
 
-The `adb` line above is documentation for head-unit owners who already use ADB.
-The build and test scripts in this repository never call ADB.
+   ```powershell
+   adb install -r .\com.aluro.fanctl-v1.0.1.apk
+   ```
 
-## Build without Gradle
+4. Откройте **Aluro Fan → Обзор**, включите **АВТО** и выберите пресет там.
+5. Прочитайте и подтвердите предупреждение **AMP / REM** при первом запуске:
+   до подтверждения приложение не отправляет ни одной команды.
+6. Разрешите фоновую работу — см. раздел [«Фоновая работа»](#фоновая-работа).
 
-The project deliberately avoids Gradle, AndroidX and third-party libraries. The
-build is a PowerShell script that calls the Android SDK command-line tools
-directly.
+Строка с `adb` выше — документация для владельцев ГУ, которые уже пользуются
+ADB. Скрипты сборки и тестов в этом репозитории ADB не вызывают.
 
-### Requirements
+## Фоновая работа
 
-| Component | Version used by the project | Notes |
+Android 10 сам по себе не мешает foreground-сервису, но прошивки головных
+устройств часто добавляют собственные ограничения. Чтобы управление не
+останавливалось после загрузки и во сне:
+
+- **Автозапуск.** Разрешите Aluro Fan автозапуск в настройках ГУ (раздел
+  автозапуска / autostart прошивки). Приложение не может включить это за вас.
+- **Оптимизация батареи и Doze.** В приложении откройте «Настройки» →
+  «Доступ к системе» → «Настройки оптимизации батареи» и выберите для Aluro Fan
+  режим без ограничений. Через ADB то же самое делает команда:
+
+  ```powershell
+  adb shell dumpsys deviceidle whitelist +com.aluro.fanctl
+  ```
+
+- **Чистилка памяти.** Добавьте пакет `com.aluro.fanctl` в белый список
+  прошивки: «очистка памяти» / NoKill / whitelist процессов. Без этого
+  прошивка может выгрузить сервис при старте или во сне.
+- **Уведомление.** Не отключайте уведомление сервиса: это foreground-
+  уведомление, без него Android останавливает цикл управления.
+
+## Сборка без Gradle
+
+Проект сознательно обходится без Gradle, AndroidX и сторонних библиотек.
+Сборка — это PowerShell-скрипт, который напрямую вызывает инструменты Android
+SDK.
+
+### Требования
+
+| Компонент | Версия, с которой проверено | Примечание |
 | --- | --- | --- |
-| JDK | 23 or newer | verified with JDK 23.0.1; sources compile with `--release 8` |
-| Android SDK build-tools | 34.0.0 | needs `aapt2`, `d8`, `zipalign`, `apksigner` |
-| Android platform | `android-33` | provides `android.jar` |
-| OS | Windows with PowerShell 5.1+ | the scripts are Windows-first |
+| JDK | 23 или новее | проверено на JDK 23.0.1; исходники собираются с `--release 8` |
+| Android SDK build-tools | 34.0.0 | нужны `aapt2`, `d8`, `zipalign`, `apksigner` |
+| Платформа Android | `android-33` | даёт `android.jar` |
+| ОС | Windows с PowerShell 5.1+ | скрипты рассчитаны в первую очередь на Windows |
 
-Set `ANDROID_HOME` (or `ANDROID_SDK_ROOT`) to your SDK directory, for example:
+Укажите `ANDROID_HOME` (или `ANDROID_SDK_ROOT`) на каталог SDK, например:
 
 ```powershell
 $env:ANDROID_HOME = Join-Path $env:USERPROFILE 'AppData\Local\Android\Sdk'
 ```
 
-### Build the APK
+### Сборка APK
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\build-fanctl.ps1
 ```
 
-The script cleans `build\`, compiles resources with `aapt2`, compiles Java with
-`javac --release 8`, dexes with `d8`, packs `classes.dex`, aligns with
-`zipalign`, signs with **v2 + v3** schemes and verifies both signature blocks.
+Скрипт очищает `build\`, собирает ресурсы через `aapt2`, компилирует Java через
+`javac --release 8`, делает dex через `d8`, упаковывает `classes.dex`,
+выравнивает `zipalign`, подписывает схемами **v2 + v3** и проверяет обе подписи.
 
-Output:
+Результат:
 
 ```text
 out\com.aluro.fanctl.apk
 ```
 
-Useful parameters: `-OutDir <path>`, `-VersionCode <n>`, `-VersionName <x.y.z>`,
-`-Clean:$false` (keep intermediates).
+Полезные параметры: `-OutDir <путь>`, `-VersionCode <n>`,
+`-VersionName <x.y.z>`, `-Clean:$false` (сохранить промежуточные файлы).
 
-### Signing with your own keystore
+### Подпись своим ключом
 
-The release keystore must live **outside the repository**.
+Release-хранилище ключей должно лежать **вне репозитория**.
 
-- Path: `$env:ALURO_FANCTL_KEYSTORE`, or by default
+- Путь: `$env:ALURO_FANCTL_KEYSTORE` или по умолчанию
   `$env:USERPROFILE\.aluro\aluro-fanctl-release.keystore`.
-- Credentials: a `.env` file next to the keystore (`<keystore>.env` or
-  `<keystore-directory>\.env`) with:
+- Учётные данные: файл `.env` рядом с хранилищем (`<keystore>.env` или
+  `<каталог-keystore>\.env`) с ключами:
 
   ```ini
   ALURO_FANCTL_KEY_ALIAS=aluro-fanctl
@@ -271,156 +319,149 @@ The release keystore must live **outside the repository**.
   ALURO_FANCTL_KEY_PASS=...
   ```
 
-- Create a permanent key and its `.env` file with:
+- Создать постоянный ключ и его `.env` можно так:
 
   ```powershell
   powershell -NoProfile -ExecutionPolicy Bypass -File tools\build-fanctl.ps1 -CreateReleaseKey
   ```
 
-  Existing keys are never overwritten. Back up the keystore and the `.env`
-  file: without them you cannot publish updates for an already installed app.
+  Существующие ключи никогда не перезаписываются. Сделайте резервную копию
+  хранилища и `.env`: без них вы не сможете выпускать обновления для уже
+  установленного приложения.
 
-**Debug fallback:** if no release keystore is found and `-CreateReleaseKey` is
-not passed, the script generates a throwaway key under `build\`, signs the APK
-with it and prints a loud warning. That APK is for local testing only — it
-cannot update a release installation and **must not be distributed**. The
-script also refuses to fall back silently when a release keystore exists but
-its `.env` file is missing.
+**Отладочный fallback:** если release-хранилище не найдено и не передан
+`-CreateReleaseKey`, скрипт создаёт одноразовый ключ в `build\`, подписывает им
+APK и печатает громкое предупреждение. Такой APK годится только для локальной
+проверки — он не сможет обновить релизную установку, и **распространять его
+нельзя**. Скрипт также отказывается молча уходить в fallback, если
+release-хранилище существует, а `.env` рядом с ним нет.
 
-`*.jks`, `*.keystore`, `*.p12`, `*.pem`, `.env` and `*.apk` are listed in
-[`.gitignore`](.gitignore). Never commit them.
+`*.jks`, `*.keystore`, `*.p12`, `*.pem`, `.env` и `*.apk` перечислены в
+[`.gitignore`](.gitignore). Никогда не коммитьте их.
 
-## Tests
+## Тесты
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File tests\run-tests.ps1
 ```
 
-The runner compiles every source under `app/src` and `tests` with
-`javac --release 8`, generates `R.java` through `aapt2`, runs every test class
-that exposes `public static void main(String[])`, prints PASS/FAIL per class and
-exits with code 0 only when all suites pass.
+Раннер компилирует все исходники из `app/src` и `tests` через
+`javac --release 8`, генерирует `R.java` через `aapt2`, запускает каждый тестовый
+класс с `public static void main(String[])`, печатает PASS/FAIL по каждому
+набору и возвращает код 0 только если всё зелёное.
 
-Current state: **5/5 suites pass — 2,599 assertions, 0 failed.**
+Набор `DocsAndBrandTest` перечисляет файлы репозитория командой
+`git ls-files --cached --others --exclude-standard`, поэтому для полного прогона
+нужны Git и настоящий checkout, а не только JDK и Android SDK.
 
-| Suite | What it covers |
+Текущее состояние: **7/7 наборов проходят — 4 837 проверок,
+0 ошибок.**
+
+| Набор | Что покрывает |
 | --- | --- |
-| `BuildInfoTest` | version/package invariants, manifest ↔ `BuildInfo` consistency, no `INTERNET`/location/`sharedUserId`, exactly two permissions |
-| `FanCoreTest` | four presets, emergency priority over manual OFF, `off ≤ on−4`, `emergency ≥ on+6`, fast start (+4 °C/10 s), `minOn`/`minOff`, `NaN`, −15 °C, zone selection, ACC/shutdown policy, session statistics |
-| `FanUiAndLayoutTest` | nine screen profiles from 1024×534 to 2400×900, portrait and split-screen, RU/EN key parity, no hard-coded UI strings, no raw service name on the Overview, graph math, widget layout, and the non-exported widget action receiver |
-| `ResourceAssetTest` | bilingual string integrity, Inter font files, adaptive icon XML, launcher PNG sizes |
-| `StatusPresentationTest` | badge/dot/tone mapping for every service state, honest `SENT` vs `CONFIRMED` feedback states |
+| `BuildInfoTest` | инварианты версии и пакета, согласованность манифеста и `BuildInfo`, отсутствие `INTERNET`/геолокации/`sharedUserId`, ровно два разрешения |
+| `FanCoreTest` | четыре пресета, приоритет аварии над ручным «Выкл», `выкл ≤ вкл−4`, `авария ≥ вкл+6`, ускоренный старт (+4 °C/10 с), `minOn`/`minOff`, `NaN`, −15 °C, выбор зон, политика ACC/shutdown, статистика сессии |
+| `FanUiAndLayoutTest` | девять профилей экранов от 1024×534 до 2400×900, портрет и split-screen, паритет ключей RU/EN, отсутствие захардкоженных строк, отсутствие сырого имени сервиса на «Обзоре», математика графика, вёрстка виджета и защищённый приёмник действий виджета |
+| `RemWarningTest` | шлюз согласия AMP / REM: блокировка boot/auto/manual/watchdog/shutdown до подтверждения, доставка команд после него, модальное окно и его кнопки, честные уведомление, тревога и статистика при блокировке, двуязычные строки |
+| `ResourceAssetTest` | целостность двуязычных строк, файлы шрифта Inter, XML адаптивной иконки, размеры PNG-иконок |
+| `StatusPresentationTest` | соответствие бейджей, индикаторов и тонов каждому состоянию сервиса, честные состояния `SENT` и `CONFIRMED` |
+| `DocsAndBrandTest` | русский и английский README, переключатель языка, иконка 192×192 и сетка скриншотов 2×2, предупреждение AMP / REM и дисклеймер AS IS, проверка относительных ссылок с учётом регистра и аудит бренда по всему репозиторию |
 
-Tests never call ADB and never touch a real device; they write only under
-`build\` and to OS temporary directories that are removed in `finally`.
+Тесты не вызывают ADB и не обращаются к реальному устройству; они пишут только
+в `build\` и во временные каталоги ОС, которые удаляются в `finally`.
 
-## Permissions and privacy
+## Разрешения и приватность
 
-The manifest requests **exactly two** permissions:
+Манифест запрашивает **ровно два** разрешения:
 
-| Permission | Why |
+| Разрешение | Зачем |
 | --- | --- |
-| `android.permission.FOREGROUND_SERVICE` | keep the fan-control loop and its notification alive while driving |
-| `android.permission.RECEIVE_BOOT_COMPLETED` | resume automatic control after the head unit boots (only if AUTO is enabled) |
+| `android.permission.FOREGROUND_SERVICE` | держать цикл управления вентилятором и его уведомление во время движения |
+| `android.permission.RECEIVE_BOOT_COMPLETED` | возобновить автоматику после загрузки ГУ (только если включено АВТО) |
 
-Deliberately **absent**: `INTERNET`, `ACCESS_NETWORK_STATE`,
+Сознательно **отсутствуют**: `INTERNET`, `ACCESS_NETWORK_STATE`,
 `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`, `WAKE_LOCK`,
-`REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, `sharedUserId`, and any storage or
-contacts permission.
+`REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, `sharedUserId`, а также любые
+разрешения на хранилище и контакты.
 
-- **Data stays on the device.** Settings, sensor selections, the last ACC
-  timestamps and the in-memory session ring live in one private
-  `SharedPreferences` file (`fanctl`) and RAM. Nothing is uploaded anywhere.
-- **No telemetry, no analytics, no crash reporting, no ads.** There is no
-  network code in the APK at all.
-- **`android:allowBackup="false"`** — settings are not copied into cloud
-  backups.
-- **Exported components are minimal and documented** — see
-  [`SECURITY.md`](SECURITY.md) for the full list and the reasoning.
-- The privacy audit of the repository and its full git history is documented in
+- **Данные остаются на устройстве.** Настройки, выбранные датчики, время
+  последних событий ACC и кольцевая история сессии живут в одном приватном
+  файле `SharedPreferences` (`fanctl`) и в оперативной памяти. Ничего никуда не
+  отправляется.
+- **Нет телеметрии, аналитики, отчётов о падениях и рекламы.** Сетевого кода в
+  APK нет вообще.
+- **`android:allowBackup="false"`** — настройки не попадают в облачные бэкапы.
+- **Экспортированных компонентов минимум, и каждый описан** — полный список и
+  обоснование в [`SECURITY.md`](SECURITY.md).
+- Аудит приватности репозитория и всей истории git задокументирован в
   [`docs/PRIVACY-AUDIT.md`](docs/PRIVACY-AUDIT.md).
 
-## Screenshots
+## Известные ограничения
 
-Captured on a FYT UIS7862 head unit (Android 10, 1024×534 app window at density
-1.25 and font scale 1.25), cropped to the app window. The interface is shown in
-Russian; the English build uses the same layout.
+- **Термозоны зависят от вендора.** На тестовом ГУ 18 зон: шесть приоритетных
+  (`soc-thmzone`, `gpu-thmzone`, `cputop-thmzone`, `gpuank2-thmzone`,
+  `cluster0-thmzone`, `cluster1-thmzone`), одиннадцать дополнительных
+  (`prometheus6-tzone0/1`, `prometheus7-thmzone`, `ank0`–`ank5`, `osctsen`,
+  `outtsen`) и одна игнорируемая зона АКБ (`sc27xx-fgu`, 65 °C). `osctsen` и
+  `outtsen` не отдают температуру и показываются как недействительные. На этом
+  ГУ SELinux в режиме permissive; на enforcing-сборке непривилегированному
+  приложению может быть полностью запрещён доступ к `/sys/class/thermal`.
+- **`0x3f7` на тестовом ГУ не подтвердился.** Модуль 4 `com.syu.ms`
+  подключается, вызов регистрации callback завершается без исключения, команды
+  вентилятору отправляются, но подтверждение `0x3f7` не пришло за несколько
+  минут повторных тестов. Поэтому интерфейс показывает «отправлено, без
+  подтверждения», состояние реле не доказано, а вращение вентилятора и поток
+  воздуха не наблюдались. На прошивках, где питание вентилятора зависит от
+  штатного тумблера в настройках, тумблер должен оставаться включённым.
+- **Без root.** Приложение не перемонтирует разделы, не патчит системные файлы
+  и не заменяет штатное приложение вентилятора автоматически. Установка и
+  удаление пакетов — ручной шаг.
+- **Одна пара языков.** Только английский и русский; остальные локали
+  откатываются на английский.
 
-![Overview: fan state, smoothed SoC temperature, graph and presets](docs/screenshots/overview-ru.png)
+## На чём делалось и проверялось
 
-![Sensors: zone list with priority and battery classifications](docs/screenshots/sensors-ru.png)
+- **Среда:** головное устройство FYT UIS7862, дисплей 1024×600 (окно
+  приложения 1024×534), Android 10, прошивка DUDUOS, русская локаль.
+- **v1.0.0:** живая проверка на этом ГУ — все четыре раздела открылись без
+  обрезанных заголовков и наложений (длинные экраны прокручиваются), тест
+  вентилятора отправил команду, и через 5 с интерфейс вернулся в прежнее
+  состояние, `FATAL EXCEPTION` и ANR в логе нет. Что именно не подтвердилось,
+  перечислено в разделе [«Известные ограничения»](#известные-ограничения).
+- **v1.0.1:** тот же код плюс шлюз согласия AMP / REM; сборка `versionCode 2`
+  подписана схемами v2 + v3 тем же ключом, что v1.0.0.
 
-![Settings: thresholds and timings](docs/screenshots/settings-ru.png)
+## Дисклеймер
 
-![System: Binder link, 0x3f7 feedback and fan test](docs/screenshots/system-ru.png)
+**Приложение разрабатывалось автором для себя.** Оно предоставляется
+**«как есть» (AS IS)**, без каких-либо гарантий, явных или подразумеваемых.
 
-## Known limitations
+Автор **не несёт ответственности** за возможные проблемы с магнитолой,
+усилителем, вентилятором или другим оборудованием, включая перегрев SoC, выход
+из строя вентилятора, разряженную АКБ, потерю гарантии или любой другой ущерб
+от использования приложения.
 
-- **Live validation was performed on one FYT UIS7862 unit.** Android 10,
-  1024×600 display with a 1024×534 app window, density 1.25, font scale 1.25,
-  Russian locale. All four sections opened without clipped headings or
-  overlapping controls (longer screens scroll), the fan test sent the command
-  and the UI returned to its previous state after 5 s, and no
-  `FATAL EXCEPTION` or ANR was logged. Results that did not pass are listed
-  below instead of being hidden.
-- **Thermal zones are vendor-specific.** The test unit exposes 18 zones: six
-  priority zones (`soc-thmzone`, `gpu-thmzone`, `cputop-thmzone`,
-  `gpuank2-thmzone`, `cluster0-thmzone`, `cluster1-thmzone`), eleven additional
-  zones (`prometheus6-tzone0/1`, `prometheus7-thmzone`, `ank0`–`ank5`,
-  `osctsen`, `outtsen`) and one ignored battery zone (`sc27xx-fgu`, 65 °C).
-  `osctsen` and `outtsen` expose no readable temperature and are shown as
-  invalid. SoC/CPU/GPU temperatures were readable and mostly in the 37–43 °C
-  range in spot checks, and the working-temperature summary followed the hottest
-  readable priority zone in spot checks. This unit runs SELinux in permissive
-  mode; an enforcing build may deny an untrusted app access to
-  `/sys/class/thermal` entirely.
-- **`0x3f7` was not confirmed on this unit.** `com.syu.ms` module 4 connects,
-  the callback registration call returns without an exception, and fan commands
-  are sent, but no `0x3f7` confirmation arrived during repeated tests observed
-  for several minutes. The UI therefore reports "sent, without confirmation";
-  the physical relay state is not proven, and fan rotation or airflow was not
-  observed. On firmware that gates fan power on the stock DUDUOS toggle, keep
-  that toggle enabled.
-- **The home-screen widget was not exercised on a launcher.** The 2×1 provider
-  is registered, but no widget instance was added during validation, so drawing
-  and click behaviour on a real launcher remain untested.
-- **Aluro Companion did not receive the package-change broadcast.** On the test
-  unit, the `PACKAGE_ADDED` / `PACKAGE_REPLACED` intents addressed to
-  `com.aluro.companion/.PackageChangeReceiver` were dropped by the system
-  (`Background execution not allowed`). Companion displayed `com.aluro.fanctl`
-  in its settings, but automatic switching through the broadcast was not
-  observed; restarting Companion may be required. Aluro Fan works without
-  Companion.
-- **No root path.** The app does not remount partitions, patch system files or
-  replace `com.duduos.fanctl` automatically. Installing/uninstalling packages is
-  a manual step; the stock package was removed manually on the test unit after
-  validation.
-- **One UI language pair.** English and Russian only; other locales fall back to
-  English.
+Автор **не обязуется** поддерживать проект, добавлять функции или выпускать
+исправления. Всегда сохраняйте возможность вернуть штатное приложение
+вентилятора до начала экспериментов.
 
-## Disclaimer
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED. You install it on your own hardware and at your own risk. The authors
-are not responsible for overheated SoCs, dead fans, drained batteries, voided
-warranties or any other damage resulting from the use of this application.
-Always keep a way to reinstall the stock fan application before you start.
-
-See [`LICENSE`](LICENSE) for the full MIT text. The bundled Inter fonts are
-distributed under the SIL Open Font License 1.1 — see
+Полный текст MIT — в [`LICENSE`](LICENSE). Шрифты Inter распространяются по
+лицензии SIL Open Font License 1.1 — см.
 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
-## Documentation
+## Документация
 
-| Document | Contents |
+| Документ | Содержание |
 | --- | --- |
-| [CHANGELOG.md](CHANGELOG.md) | release history, starting with v1.0.0 |
-| [CONTRIBUTING.md](CONTRIBUTING.md) | build, test, code style, privacy rules, PR checklist |
-| [SECURITY.md](SECURITY.md) | supported versions, private vulnerability reporting, attack surface |
-| [docs/PRIVACY-AUDIT.md](docs/PRIVACY-AUDIT.md) | what was scanned in the repository and its git history |
-| [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | Inter font license |
-| [LICENSE](LICENSE) | MIT license text |
-| [Bug report](.github/ISSUE_TEMPLATE/bug_report.md) | report a reproducible problem |
-| [Device report](.github/ISSUE_TEMPLATE/device_report.md) | share thermal zones and `0x3f7` behaviour for a new head unit |
+| [README.en.md](README.en.md) | English version of this page |
+| [CHANGELOG.md](CHANGELOG.md) | история релизов, начиная с v1.0.0 |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | сборка, тесты, стиль кода, правила приватности, чек-лист PR |
+| [SECURITY.md](SECURITY.md) | поддерживаемые версии, приватный отчёт об уязвимостях, поверхность атаки |
+| [docs/PRIVACY-AUDIT.md](docs/PRIVACY-AUDIT.md) | что и как сканировалось в репозитории и истории git |
+| [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | лицензия шрифта Inter |
+| [LICENSE](LICENSE) | текст лицензии MIT |
+| [.gitignore](.gitignore) | что не попадает в репозиторий |
+| [Bug report](.github/ISSUE_TEMPLATE/bug_report.md) | сообщить о воспроизводимой проблеме |
+| [Device report](.github/ISSUE_TEMPLATE/device_report.md) | прислать термозоны и поведение `0x3f7` для нового ГУ |
 
-Project home: <https://github.com/shcglv/aluro-fanctl>
+Домашняя страница проекта: <https://github.com/shcglv/aluro-fanctl>

@@ -12,14 +12,73 @@ release.
 
 ## [Unreleased]
 
-Nothing yet. Work on the next version happens on `main` after the v1.0.0
+Nothing yet. Work on the next version happens on `main` after the v1.0.1
 release; see the issue tracker for planned changes.
+
+## [1.0.1] — 2026-12-03
+
+Safety and documentation release. On many FYT head units the fan output shares
+the amplifier turn-on line, so this version makes that hardware risk explicit
+and refuses to send fan commands until the owner acknowledges it.
+
+### Added
+
+- **AMP / REM consent gate** (`FanCommandGate`) — every fan command (module `4`,
+  command `7`) now goes through one gate. While `Prefs.KEY_REM_WARNING_ACCEPTED`
+  (the `remWarningAccepted` preference) is false the gate sends nothing, and the
+  engine marks the observed state unknown instead of claiming a state the MCU
+  never received. The flag is re-read on every dispatch, so the block applies to
+  boot, automatic control, the watchdog, manual commands, ACC handling,
+  shutdown, the five-second test, the widget and the headless entry point
+  alike.
+- **First-run modal warning** (RU + EN) — explains that on many FYT units the
+  fan shares `REM / AMP_POW` with the external amplifier, that turning the fan
+  off therefore turns the amplifier off, and that an external amplifier on
+  `REM` makes the app unsuitable. The dialog cannot be dismissed by tapping
+  outside or with Back; **Continue** stays disabled until the checkbox is
+  ticked, and **Exit** closes the app without storing consent. A permanent memo
+  stays in the System section after acceptance.
+- **Honest blocked state** — while control is blocked the notification says so
+  and offers no action buttons, the overheat/watchdog alert is not raised, and
+  the session statistics never credit a command that was never sent.
+- **Background-work guide** — the README documents autostart, battery
+  optimisation / Doze (`adb shell dumpsys deviceidle whitelist`) and the
+  firmware memory-cleaner whitelist for FYT head units.
+- **`README.en.md`** — the English README moved out of the primary slot; the
+  Russian README is now `README.md`.
+- **`docs/assets/app-icon.png`** — metadata-free 192×192 PNG for the README
+  header.
+
+### Changed
+
+- **README restructure** — Russian is the primary language (`README.md`),
+  English is `README.en.md`, the old `README.ru.md` is gone. Both files open
+  with the app icon, a centred title, a slogan, the language switcher, a link
+  to the latest release, a 2×2 screenshot grid and the badges. The long
+  sections follow: the AMP / REM warning, features, how it works,
+  compatibility, installation with the background-work guide, the Gradle-free
+  build, tests, permissions and privacy, known limitations, the test
+  environment, the AS IS disclaimer and the documentation index.
+- **Brand cleanup** — the legacy automation action strings moved into this
+  app's namespace, the vendor-specific fan-switch wording became generic
+  firmware wording, and the public texts consistently say head unit.
+- **`versionCode 2` / `versionName 1.0.1`** in the manifest and `BuildInfo`.
+- **`docs/PRIVACY-AUDIT.md`** — refreshed for six published commits plus this
+  change, with the new icon and the four screenshots in the asset audit.
+
+### Breaking
+
+- **Renamed external automation actions.** The ignition broadcasts are now
+  `com.aluro.fanctl.action.ACC_OFF` and `com.aluro.fanctl.action.ACC_ON`; the
+  previous strings belonged to another product's namespace. Automation apps
+  that still send the old actions are no longer recognised and must be updated
+  to the new names.
 
 ## [1.0.0] — 2026-12-03
 
-First public release. Open-source rewrite of the closed-source
-`com.duduos.fanctl` prototype, built from scratch as a Gradle-free Java 8
-application with no third-party runtime dependencies.
+First public release. Open-source rewrite of an earlier closed-source
+prototype, built from scratch as a Gradle-free Java 8 application with no
+third-party runtime dependencies.
 
 ### Added
 
@@ -57,10 +116,10 @@ application with no third-party runtime dependencies.
 - **Silent re-assert** — the desired fan state is re-sent every 60 seconds and
   on `ACTION_SCREEN_ON` (toggleable), so the stock service cannot quietly
   override the app.
-- **ACC and power lifecycle** — reacts to `ACTION_ACC_OFF` / `ACTION_ACC_ON`
-  from Aluro Companion, `ACTION_SHUTDOWN` and `ACTION_SCREEN_ON`; optional
-  fan-off on ignition off, or a 30-second cooldown that keeps cooling until
-  power disappears.
+- **ACC and power lifecycle** — reacts to the external automation intents
+  `ACTION_ACC_OFF` / `ACTION_ACC_ON`, to `ACTION_SHUTDOWN` and to
+  `ACTION_SCREEN_ON`; optional fan-off on ignition off, or a 30-second cooldown
+  that keeps cooling until power disappears.
 - **Foreground service** (`FanService`) — all sysfs and Binder I/O on a single
   background `HandlerThread`, high-priority alert notification for real
   overheating or cooling failure, and a compact ongoing control notification
@@ -138,5 +197,6 @@ The following behaviours of the legacy closed-source prototype were corrected:
 - Full repository and git-history privacy audit documented in
   [`docs/PRIVACY-AUDIT.md`](docs/PRIVACY-AUDIT.md).
 
-[Unreleased]: https://github.com/shcglv/aluro-fanctl/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/shcglv/aluro-fanctl/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/shcglv/aluro-fanctl/releases/tag/v1.0.1
 [1.0.0]: https://github.com/shcglv/aluro-fanctl/releases/tag/v1.0.0

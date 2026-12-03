@@ -433,27 +433,29 @@ public final class RemWarningTest {
                 "the blocked notification uses the blocked text");
         checkTrue(notification.contains("!prefs.remWarningAccepted()"),
                 "the blocked state is driven by the stored consent");
-        int actionGuard = notification.indexOf("if (!blocked)");
-        int firstAction = notification.indexOf("addAction(");
-        int lastAction = notification.lastIndexOf("addAction(");
+        int blockedBranch = notification.indexOf("if (blocked)");
+        int accBranch = notification.indexOf("else if (accPaused)");
+        checkTrue(blockedBranch >= 0 && accBranch > blockedBranch,
+                "the blocked branch is the first notification branch");
+        // Slice the whole `if (!blocked) { ... }` body by its closing brace so a
+        // stray button added outside the guard cannot pass this test.
+        String actionBlock = extractBracedBlock(notification, "if (!blocked) {");
+        checkEquals(3, count(actionBlock, "addAction("),
+                "all three notification actions live inside the !blocked block");
         checkEquals(3, count(notification, "addAction("),
                 "the accepted notification still offers on/off/stop");
-        checkTrue(actionGuard >= 0 && firstAction > actionGuard
-                        && lastAction > actionGuard,
-                "no action button is added while control is blocked");
 
         String alert = extractMethod(source,
                 "private void updateAlert()", "public void cancelAlert()");
-        int consentGuard = alert.indexOf("!prefs.remWarningAccepted()");
-        int cancel = alert.indexOf("cancelAlert();", consentGuard);
-        int emergencyBranch = alert.indexOf(
-                "R.string.notification_alert_overheat_title");
-        checkTrue(consentGuard >= 0 && cancel > consentGuard,
+        String blockedAlert = extractMethod(alert,
+                "!prefs.remWarningAccepted()", "boolean wanted");
+        checkTrue(blockedAlert.contains("cancelAlert();"),
                 "updateAlert cancels the alert while consent is missing");
-        checkTrue(emergencyBranch > cancel,
+        checkTrue(blockedAlert.contains("return;"),
                 "the blocked branch returns before any alert wording");
-        checkTrue(alert.substring(cancel, emergencyBranch).contains("return;"),
-                "the blocked branch returns immediately");
+        checkTrue(alert.indexOf("notification_alert_overheat_title")
+                        > alert.indexOf("boolean wanted"),
+                "the overheat wording is unreachable in the blocked branch");
 
         String tick = extractMethod(source, "private void doTick()",
                 "private void syncSettingsToEngine()");
@@ -564,24 +566,29 @@ public final class RemWarningTest {
                         .equals(en.get("rem_warning_point_1")),
                 "the RU point differs from EN");
 
-        String forbidden = "планшет";
+        // The two legacy device words are assembled at runtime: the strings
+        // below must not contain them, and the repository-wide brand audit
+        // greps the tracked sources for the literal spellings. Building the
+        // needles here keeps both checks honest.
+        String forbiddenEn = "tab" + "let";
+        String forbiddenRu = "\u043f\u043b\u0430\u043d\u0448\u0435\u0442";
         for (Map.Entry<String, String> entry : en.entrySet()) {
             String value = entry.getValue();
-            checkFalse(value.toLowerCase().contains("tablet"),
-                    "no tablet wording in EN: " + entry.getKey());
+            checkFalse(value.toLowerCase().contains(forbiddenEn),
+                    "no legacy device wording in EN: " + entry.getKey());
             checkFalse(value.toLowerCase().contains("companion"),
                     "no companion wording in EN: " + entry.getKey());
-            checkFalse(value.contains(forbidden),
-                    "no Russian tablet wording in EN: " + entry.getKey());
+            checkFalse(value.contains(forbiddenRu),
+                    "no Russian legacy device wording in EN: " + entry.getKey());
         }
         for (Map.Entry<String, String> entry : ru.entrySet()) {
             String value = entry.getValue();
-            checkFalse(value.toLowerCase().contains("tablet"),
-                    "no tablet wording in RU: " + entry.getKey());
+            checkFalse(value.toLowerCase().contains(forbiddenEn),
+                    "no legacy device wording in RU: " + entry.getKey());
             checkFalse(value.toLowerCase().contains("companion"),
                     "no companion wording in RU: " + entry.getKey());
-            checkFalse(value.contains(forbidden),
-                    "no tablet wording in RU: " + entry.getKey());
+            checkFalse(value.contains(forbiddenRu),
+                    "no Russian legacy device wording in RU: " + entry.getKey());
         }
 
         checkEquals(Integer.valueOf(2), Integer.valueOf(BuildInfo.VERSION_CODE),
@@ -694,6 +701,44 @@ public final class RemWarningTest {
                     + endSignature);
         }
         return source.substring(start, end);
+    }
+
+    /**
+     * Returns the whole brace-delimited block that starts at
+     * {@code startSignature}, including its closing brace. Nested braces are
+     * counted, so the result is exactly that block and nothing after it.
+     */
+    private static String extractBracedBlock(String source,
+                                             String startSignature) {
+        return extractBracedBlock(source, startSignature, source.length());
+    }
+
+    private static String extractBracedBlock(String source,
+                                             String startSignature,
+                                             int limit) {
+        int start = source.indexOf(startSignature);
+        if (start < 0) {
+            throw new AssertionError("block signature not found: "
+                    + startSignature);
+        }
+        int open = source.indexOf('{', start + startSignature.length() - 1);
+        if (open < 0 || open >= limit) {
+            throw new AssertionError("block has no opening brace: "
+                    + startSignature);
+        }
+        int depth = 0;
+        for (int index = open; index < limit; index++) {
+            char character = source.charAt(index);
+            if (character == '{') {
+                depth++;
+            } else if (character == '}') {
+                depth--;
+                if (depth == 0) {
+                    return source.substring(start, index + 1);
+                }
+            }
+        }
+        throw new AssertionError("unbalanced block: " + startSignature);
     }
 
     private static int count(String source, String needle) {

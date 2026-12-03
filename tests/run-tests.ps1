@@ -19,6 +19,10 @@
     app/res before compiling. Set ANDROID_HOME (or ANDROID_SDK_ROOT) to an SDK
     with platform android-33 and build-tools that contain aapt2.exe.
 
+    Git is required as well: the documentation suite enumerates the repository
+    with "git ls-files --cached --others --exclude-standard", so Git and a real
+    checkout are needed in addition to the JDK and the Android SDK.
+
 .EXAMPLE
     powershell -NoProfile -ExecutionPolicy Bypass -File tests\run-tests.ps1
 #>

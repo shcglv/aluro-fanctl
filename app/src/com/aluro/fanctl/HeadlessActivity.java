@@ -6,15 +6,15 @@ import android.os.Bundle;
 import android.util.Log;
 
 /**
- * Invisible entry point for automation apps such as Aluro Companion.
+ * Invisible entry point for automation apps (Tasker, MacroDroid, ...).
  *
- * <p>The component is exported so a companion app can start the fan control
- * without launching a UI. Because it is exported, it accepts only START and
- * the two manual controls through {@link ServicePolicy#headlessAction(String)};
- * destructive commands are downgraded to START. It starts the foreground
- * service and finishes immediately; the {@code Theme.NoDisplay} theme
- * guarantees no visual artifact and {@code noHistory}/{@code excludeFromRecents}
- * keep the task list clean.</p>
+ * <p>The component is exported so an external automation app can start the fan
+ * control without launching a UI. Because it is exported, it accepts only START
+ * and the two manual controls through
+ * {@link ServicePolicy#headlessAction(String)}; destructive commands are
+ * downgraded to START. It starts the foreground service and finishes
+ * immediately; the {@code Theme.NoDisplay} theme guarantees no visual artifact
+ * and {@code noHistory}/{@code excludeFromRecents} keep the task list clean.</p>
  */
 public final class HeadlessActivity extends Activity {
 

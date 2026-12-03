@@ -159,7 +159,7 @@
     <string name="system_module">Модуль</string>
     <string name="system_cmd">Команда</string>
     <string name="system_module_hint">Для нестандартных прошивок FYT. По умолчанию: 4 / 7.</string>
-    <string name="system_duduos_note">Оставьте штатный тумблер вентилятора в настройках DUDUOS включённым, иначе головное устройство может отключать питание вентилятора.</string>
+    <string name="system_stock_switch_note">Оставьте штатный тумблер вентилятора в настройках прошивки включённым, иначе головное устройство может отключать питание вентилятора.</string>
     <string name="system_about">О приложении</string>
     <string name="about_version">Aluro Fan v%1$s</string>
     <string name="about_license">Лицензия: MIT</string>

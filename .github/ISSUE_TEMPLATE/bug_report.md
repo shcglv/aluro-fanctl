@@ -19,7 +19,7 @@ assignees: ''
 - Head unit model / vendor:
 - FYT platform (UIS7862 / UIS7865 / UIS7870 / other):
 - Android version and build number:
-- MCU version (usually shown in the DUDUOS system settings):
+- MCU version (usually shown in the head unit's system settings):
 - Screen resolution and density (`wm size`, `wm density` if known):
 - System language (EN / RU / other):
 
@@ -86,4 +86,4 @@ attaching. If ADB is not available, say so clearly.
 ## Anything else
 
 <!-- Workarounds you found, other installed fan-control apps, whether the stock
-     DUDUOS fan switch is enabled, etc. -->
+     fan switch in the firmware settings is enabled, etc. -->

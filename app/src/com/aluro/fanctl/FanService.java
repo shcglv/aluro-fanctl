@@ -497,7 +497,8 @@ public final class FanService extends Service {
     private void startAutomatic(ServicePolicy.Decision decision) {
         // ACTION_START and unknown entry points: return to automatic control.
         // Do not touch the engine when it was never paused: a plain start from
-        // a companion app must not silently cancel an active manual override.
+        // an external automation app must not silently cancel an active manual
+        // override.
         cancelTest();
         boolean wasPaused = accPaused;
         accPaused = false;

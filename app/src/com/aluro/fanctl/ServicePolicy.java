@@ -28,8 +28,14 @@ public final class ServicePolicy {
     /** Asks a running service to re-read prefs without restarting it. */
     public static final String ACTION_RELOAD_SETTINGS =
             "com.aluro.fanctl.action.RELOAD_SETTINGS";
-    public static final String ACTION_ACC_OFF = "com.aluro.companion.ACTION_ACC_OFF";
-    public static final String ACTION_ACC_ON = "com.aluro.companion.ACTION_ACC_ON";
+    /**
+     * Ignition broadcasts for external automation. Any app that knows the
+     * head unit's ignition state can send these to the running service; the
+     * actions used to live in another product's namespace and were renamed to
+     * this app's own namespace in 1.0.1.
+     */
+    public static final String ACTION_ACC_OFF = "com.aluro.fanctl.action.ACC_OFF";
+    public static final String ACTION_ACC_ON = "com.aluro.fanctl.action.ACC_ON";
     public static final String ACTION_SHUTDOWN = "android.intent.action.ACTION_SHUTDOWN";
     public static final String ACTION_SCREEN_ON = "android.intent.action.SCREEN_ON";
 
@@ -154,11 +160,17 @@ public final class ServicePolicy {
     }
 
     /**
-     * HeadlessActivity is exported for Aluro Companion, so it accepts only the
-     * three harmless entry points: START and the two manual controls. STOP,
-     * TEST_5S and ACC events are downgraded to START; those commands may only
-     * arrive through the non-exported service or a trusted explicit Binder
-     * caller.
+     * HeadlessActivity is exported for external automation apps (Tasker,
+     * MacroDroid, the head unit's own launcher, ...), so it accepts only the
+     * three harmless entry points: START and the two manual controls. STOP and
+     * TEST_5S are downgraded to START; they are only honoured on the
+     * non-exported service path, never through the exported activity.
+     *
+     * <p>ACC OFF/ON are a separate case: they are plain broadcasts handled by a
+     * dynamically registered receiver that no permission protects, so any app
+     * on the device can send them. {@link #headlessAction(String)} still
+     * downgrades them when an app tries to route them through the exported
+     * activity, because that component is not their delivery path.</p>
      */
     public static String headlessAction(String requested) {
         Action action = actionOf(requested);

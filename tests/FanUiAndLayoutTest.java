@@ -103,7 +103,7 @@ public final class FanUiAndLayoutTest {
             "system_acc_title",
             "system_last_acc_off", "system_last_acc_on", "system_never",
             "system_diagnostics", "system_test_fan", "system_module",
-            "system_cmd", "system_module_hint", "system_duduos_note",
+            "system_cmd", "system_module_hint", "system_stock_switch_note",
             "system_about", "about_version", "about_license", "about_github",
             "about_ai",
             "widget_description", "widget_content_description",
@@ -911,15 +911,23 @@ public final class FanUiAndLayoutTest {
                         && shutdownPublish > shutdownUnbind,
                 "SHUTDOWN sends the gated OFF before unbind/publish");
 
-        String helper = extractMethod(service,
-                "private boolean sendFanCommand", "// Stop / ACC");
-        checkTrue(helper.contains("engine.onFanCommandResult(true, on)"),
+        String sink = extractMethod(service,
+                "private boolean sendFanCommand",
+                "private boolean dispatchFanCommand");
+        checkTrue(sink.contains("engine.onFanCommandResult(true, on)"),
                 "the shared command helper records delivered results");
-        checkTrue(helper.contains("engine.markActualUnknown()"),
+        checkTrue(sink.contains("engine.markActualUnknown()"),
                 "the shared command helper clears unknown results");
-        checkTrue(helper.contains("current.dispatch(on)"),
+        checkFalse(sink.contains("current.dispatch(on)"),
+                "the raw Binder sink does not dispatch through the gate it feeds");
+        checkFalse(sink.contains("prefs.remWarningAccepted()"),
+                "the consent is read by dispatchFanCommand, not by its sink");
+        String dispatch = extractMethod(service,
+                "private boolean dispatchFanCommand",
+                "private boolean reassertWanted");
+        checkTrue(dispatch.contains("current.dispatch(on)"),
                 "every command goes through the AMP/REM gate");
-        checkTrue(helper.contains("prefs.remWarningAccepted()"),
+        checkTrue(dispatch.contains("prefs.remWarningAccepted()"),
                 "the gate re-reads the stored consent on every dispatch");
         checkTrue(service.contains("dispatchFanCommand(false)"),
                 "cooldown OFF goes through the gated helper");

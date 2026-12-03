@@ -1090,9 +1090,10 @@ public final class MainActivity extends Activity {
         TextView moduleHint = newTextView(R.string.system_module_hint, 12f,
                 R.color.text_muted, false);
         addWithMargins(diagnostics, moduleHint, 6, 0, true);
-        TextView duduosNote = newTextView(R.string.system_duduos_note, 12f,
+        TextView stockSwitchNote = newTextView(
+                R.string.system_stock_switch_note, 12f,
                 R.color.text_muted, false);
-        addWithMargins(diagnostics, duduosNote, 8, 0, true);
+        addWithMargins(diagnostics, stockSwitchNote, 8, 0, true);
 
         LinearLayout about = card();
         addCardTitle(about, R.string.system_about);

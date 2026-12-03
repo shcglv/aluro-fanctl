@@ -63,10 +63,10 @@ and temperatures.
 
 ## Fan and power behaviour
 
-- Does the stock DUDUOS fan switch exist on this firmware? (yes / no)
+- Does the stock fan switch exist in the firmware settings? (yes / no)
 - Is it enabled? (yes / no)
 - Does the fan run before Aluro Fan is installed? (always / never / via switch)
-- Is Aluro Fan in the DUDUOS autostart whitelist? (yes / no)
+- Is Aluro Fan in the firmware autostart whitelist? (yes / no)
 - Battery optimisation disabled for the app? (yes / no)
 
 ## Screenshot of the Sensors screen
@@ -80,4 +80,4 @@ no personal information.
 ## Anything else
 
 <!-- Other fan-control apps installed, known firmware quirks, CAN box model,
-     whether Aluro Companion is installed, etc. -->
+     etc. -->

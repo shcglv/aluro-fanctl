@@ -69,7 +69,7 @@ app is listed below together with what it accepts and whether it is exported:
 | `BootReceiver` | yes | `BOOT_COMPLETED` | starts the foreground service **only** if the user enabled AUTO; ignores every other action; all failures are swallowed |
 | `FanWidgetProvider` | yes | `APPWIDGET_UPDATE` | home-screen widget lifecycle only (update, resize, delete, restore); it does **not** handle app-specific actions and only uses immutable `PendingIntent`s |
 | `WidgetActionReceiver` | **no** | — | the widget's preset-cycle action only, delivered by an immutable `PendingIntent` created by this app (same-UID delivery); not directly addressable by arbitrary apps — only the widget host can fire that click `PendingIntent` |
-| `HeadlessActivity` | yes | none (explicit intent only) | invisible entry point for companion apps; **allowlisted** — only START, MANUAL_ON and MANUAL_OFF are honoured, everything else (STOP, TEST_5S, ACC events) is downgraded to START |
+| `HeadlessActivity` | yes | none (explicit intent only) | invisible entry point for external automation apps; **allowlisted** — only START, MANUAL_ON and MANUAL_OFF are honoured, everything else (STOP, TEST_5S, ACC events) is downgraded to START |
 | `FanService` | **no** | — | the foreground service is not exported and cannot be started by other apps |
 
 All components, exported or not, are listed above. The widget action is
@@ -140,7 +140,7 @@ The following are not vulnerabilities in Aluro Fan:
 - physical access to the head unit, or a rooted/modified system image;
 - a malicious or buggy vendor `com.syu.ms` that ignores commands or reports
   false states (the app is designed to display this honestly);
-- the stock DUDUOS fan switch cutting power to the fan;
+- the stock fan switch cutting power to the fan;
 - denial of service caused by uninstalling the app, clearing data or revoking
   permissions;
 - the absence of `0x3f7` confirmation on firmware that does not implement it.
