@@ -323,11 +323,11 @@ public final class MainActivity extends Activity {
         }
 
         for (int tab = 0; tab < TAB_COUNT; tab++) {
-            TextView item = buildNavItem(tab);
+            TextView item = buildNavItem(tab, true);
             LinearLayout.LayoutParams itemParams = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT);
-            itemParams.setMargins(dp(2), dp(2), dp(2), dp(2));
+            itemParams.setMargins(dp(1), dp(2), dp(1), dp(2));
             navigation.addView(item, itemParams);
             navigationItems[tab] = item;
         }
@@ -344,7 +344,7 @@ public final class MainActivity extends Activity {
         navigation.setBackgroundColor(color(R.color.surface));
         navigation.setPadding(dp(4), dp(4), dp(4), dp(4));
         for (int tab = 0; tab < TAB_COUNT; tab++) {
-            TextView item = buildNavItem(tab);
+            TextView item = buildNavItem(tab, false);
             LinearLayout.LayoutParams itemParams = new LinearLayout.LayoutParams(
                     0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
             itemParams.setMargins(dp(1), 0, dp(1), 0);
@@ -354,13 +354,19 @@ public final class MainActivity extends Activity {
         return navigation;
     }
 
-    private TextView buildNavItem(final int tab) {
-        TextView item = newTextView(TAB_LABELS[tab], 12f,
+    private TextView buildNavItem(final int tab, boolean singleLine) {
+        TextView item = newTextView(TAB_LABELS[tab], singleLine ? 11f : 12f,
                 R.color.text_secondary, false);
         item.setGravity(Gravity.CENTER);
-        item.setPadding(dp(4), dp(8), dp(4), dp(8));
-        item.setSingleLine(false);
-        item.setMaxLines(2);
+        item.setPadding(dp(singleLine ? 2 : 4), dp(8),
+                dp(singleLine ? 2 : 4), dp(8));
+        // The 84 dp rail is too narrow for the Russian "Settings" label
+        // ("Nastroyki") at 12 sp and font scale 1.25: Android breaks the word
+        // mid-syllable or ellipsizes it. The rail uses an 11 sp label and
+        // stays on one line; the bottom navigation keeps 12 sp and may use
+        // two lines.
+        item.setSingleLine(singleLine);
+        item.setMaxLines(singleLine ? 1 : 2);
         item.setEllipsize(TextUtils.TruncateAt.END);
         item.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_FULL);
         item.setBackgroundResource(R.drawable.bg_nav_item);
@@ -1187,13 +1193,12 @@ public final class MainActivity extends Activity {
         if (screen.sensorList == null) {
             return;
         }
-        for (int index = 0; index < screen.sensorList.getChildCount(); index++) {
-            View child = screen.sensorList.getChildAt(index);
-            Object tag = child == null ? null : child.getTag();
-            if (!(tag instanceof TempReader.Zone)) {
-                continue;
-            }
-            updateSensorRow(screen, (TempReader.Zone) tag);
+        // Rows keep the Zone instance they were built with. Read the fresh
+        // Zone objects from this scan instead of the row tags, otherwise the
+        // temperatures freeze at the value they had when the list was built
+        // while the summary above keeps updating.
+        for (TempReader.Zone zone : zones) {
+            updateSensorRow(screen, zone);
         }
     }
 

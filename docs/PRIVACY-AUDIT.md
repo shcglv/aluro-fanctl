@@ -14,7 +14,7 @@ checks can be repeated before the public release and before every later release.
 
 | Check | Result |
 | --- | --- |
-| Files scanned (tracked + new, excluding build output) | 79 (13 binary) |
+| Files scanned (tracked + new, excluding build output) | 83 (17 binary) |
 | Commits scanned (patches, messages, file lists) | 3 (`138ef8a`, `6224c6e`, `9e6497d`) |
 | Personal paths / account names | 0 |
 | Private network addresses | 0 |
@@ -28,8 +28,8 @@ checks can be repeated before the public release and before every later release.
 ## Method
 
 The audit combines git-level queries with a byte-level scanner over the working
-tree. Binary files (fonts and PNG launcher icons) were scanned as raw bytes, not
-skipped.
+tree. Binary files (the Inter fonts, the launcher PNGs and the four sanitized
+screenshots) were scanned as raw bytes, not skipped.
 
 ### Git-level commands
 
@@ -120,6 +120,50 @@ Build output present on disk (`build/`, `out/`) is ignored by `.gitignore` and
 was never staged. The release keystore and its credentials live outside the
 repository, under the user profile, and are not reachable from any commit.
 
+## Screenshot audit (F5 live validation)
+
+Four sanitized screenshots were captured on the FYT UIS7862 test head unit and
+are part of the v1.0.0 documentation. At audit time they are untracked (`??` in
+`git status`), so the audit was performed **before** the commit that will
+publish them.
+
+| File | Bytes | Dimensions | Content |
+| --- | ---: | --- | --- |
+| `docs/screenshots/overview-ru.png` | 67,600 | 1024×534 | Overview, fan state, temperature, graph, presets |
+| `docs/screenshots/sensors-ru.png` | 59,565 | 1024×534 | Sensor list with priority/battery badges |
+| `docs/screenshots/settings-ru.png` | 70,497 | 1024×534 | Thresholds and timings |
+| `docs/screenshots/system-ru.png` | 66,850 | 1024×534 | Binder link, `0x3f7` state, fan test |
+
+Capture and crop:
+
+- Raw frames were taken with `adb shell screencap -p /sdcard/...` followed by
+  `adb pull`; stdout redirection was not used, so no PNG was damaged.
+- The display is 1024×600; the FYT `NavigationBar` occupies the bottom 66 px.
+  Every published file is an exact 1024×534 crop of the application window, so
+  the system bar with clock, media title and status icons is **not present**.
+- Third-party overlays inside the frame (`air.StrelkaHUDFREE` speed/volume HUD
+  and the `com.aluro.auto` voltage badge) were temporarily hidden with
+  `appops set <pkg> SYSTEM_ALERT_WINDOW ignore` during capture and restored to
+  `allow` immediately afterwards. No overlay pixels are part of the files.
+
+Visual review of all four files confirmed: no system bar, clock, media or music
+title, navigation map, street names, route track, voice assistant, floating
+widget, notification, microphone indicator or other personal data. Only the
+application window is shown; headings are not clipped.
+
+Byte-level review:
+
+- The PNG chunk sequence is `IHDR, sRGB, gAMA, pHYs, IDAT..., IEND`. There are
+  **no `tEXt`, `iTXt`, `zTXt` or `eXIf` chunks**, so no EXIF, author, device,
+  software or timestamp metadata is embedded.
+- An ASCII scan of the raw bytes found no local account name, Windows profile
+  path, private IP address, vehicle or street string.
+- The UI language is Russian because the head unit locale is `ru-RU`; this is
+  intentional and contains no personal data.
+
+The four files produced no findings. `git check-ignore` confirms they are not
+ignored, so they can be committed with the release documentation.
+
 ## `.gitignore` coverage
 
 | Item | Coverage | Note |
@@ -128,7 +172,7 @@ repository, under the user profile, and are not reachable from any commit.
 | JKS / keystore / PKCS#12 / PEM | ignored | never created inside the repo by the build |
 | `.env` and `.env.*` | ignored | credentials live next to the external keystore |
 | `build/`, `out/` | ignored | reproducible output |
-| `docs/screenshots/*.png` | **not ignored** | verified with `git check-ignore`; sanitized screenshots must be committable for the v1.0.0 release |
+| `docs/screenshots/*.png` | **not ignored** | verified with `git check-ignore`; the four sanitized screenshots are present and committable for the v1.0.0 release |
 | Local planning notes | ignored | `/ROADMAP_FANCTL.md` is a local-only planning file with machine-specific paths; it is not part of the repository and is excluded so an accidental `git add -A` cannot publish it |
 
 ## Residual risks and follow-up
@@ -137,17 +181,16 @@ repository, under the user profile, and are not reachable from any commit.
    rewrite is needed or performed. If a leak is ever found in an old commit, the
    remediation requires rewriting history (`git filter-repo`) and a force-push;
    that is an owner decision and must not be done unilaterally.
-2. **Screenshots are the next risk surface.** The v1.0.0 release will add
-   screenshots to `docs/screenshots/`. Before committing them, the maintainer
-   must:
-   - crop the head-unit system bar (music, clock, status icons);
-   - confirm there are no overlays (navigation, voice assistant, floating
-     widgets), no street names, no route tracks and no personal media;
-   - check that no notification from another app is visible;
-   - keep only the application window.
-3. **Re-run before release.** The same commands must be repeated after the final
-   F5 commit, including the new screenshots, and the result recorded in the
-   release checklist.
+2. **Screenshots were audited before commit.** The four files in
+   `docs/screenshots/` are covered by the screenshot audit above: cropped to the
+   application window, no system bar, no third-party overlays and no personal
+   data. They are still untracked at audit time; the maintainer must ensure the
+   release commit stages exactly these four files and no extra image.
+3. **Final gate before publication.** The working tree, including the four
+   screenshots, has been audited. After the F5 changes are committed, the
+   orchestrator should repeat the same commands on that commit and record the
+   result. This is a publication gate, not pending screenshot sanitization: the
+   images themselves require no further cropping or redaction.
 4. **Device reports are user content.** Logs and screenshots attached to GitHub
    issues are outside this repository; the issue templates ask contributors to
    sanitize them before attaching.

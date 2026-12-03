@@ -102,11 +102,12 @@ What that means in practice:
   cover presets, emergency priority, manual timers, sensor classification,
   ACC transitions, layout profiles, RU/EN string parity and the manifest. The
   suite runs without JUnit, Gradle or an emulator.
-- **Human review; live hardware validation is tracked for v1.0.0.** The code and
-  this documentation are reviewed by the project maintainer. The first full run
-  on a real FYT UIS7862 head unit (privacy-audited screenshots included) belongs
-  to the v1.0.0 release. Until those results are published, treat compatibility
-  statements as *designed for* rather than *verified on every firmware*.
+- **Human review and live validation on a real head unit.** The code and this
+  documentation are reviewed by the project maintainer. v1.0.0 was checked on a
+  FYT UIS7862 unit running Android 10; the results, including what did not
+  pass, are listed under [Known limitations](#known-limitations), and the
+  screenshots were privacy-audited. Compatibility with other firmware still has
+  to be verified on that firmware.
 
 If you find a bug that an AI should have caught, please open a
 [bug report](.github/ISSUE_TEMPLATE/bug_report.md). That is exactly how the
@@ -185,7 +186,8 @@ state; the service reports "waiting for data" instead.
 - **Aluro Companion (optional):** Companion can start Aluro Fan through its
   exported headless entry point and broadcasts ignition events
   (`com.aluro.companion.ACTION_ACC_OFF` / `ACTION_ACC_ON`). Integration is
-  optional; Aluro Fan works standalone.
+  optional; on the test unit the package-change broadcast was not delivered, so
+  see [Known limitations](#known-limitations). Aluro Fan works standalone.
 - **No root required.** Nothing is mounted read-write; sysfs thermal zones are
   world-readable on these units.
 
@@ -340,29 +342,59 @@ contacts permission.
 
 ## Screenshots
 
-<!-- screenshots: filled in v1.0.0 release -->
+Captured on a FYT UIS7862 head unit (Android 10, 1024×534 app window at density
+1.25 and font scale 1.25), cropped to the app window. The interface is shown in
+Russian; the English build uses the same layout.
 
-Sanitized screenshots (cropped to the app window, no system bar, no overlays)
-will be added to `docs/screenshots/` with the v1.0.0 release, once the live
-device validation is complete. No placeholder images are linked here on purpose.
+![Overview: fan state, smoothed SoC temperature, graph and presets](docs/screenshots/overview-ru.png)
+
+![Sensors: zone list with priority and battery classifications](docs/screenshots/sensors-ru.png)
+
+![Settings: thresholds and timings](docs/screenshots/settings-ru.png)
+
+![System: Binder link, 0x3f7 feedback and fan test](docs/screenshots/system-ru.png)
 
 ## Known limitations
 
-- **Live validation is release-scoped.** The code is covered by JVM tests, but
-  the first full run on a real FYT UIS7862 head unit (thermal zones, `0x3f7`
-  behaviour, 1024×534 @ 1.25× layout, fan test) is tracked for the v1.0.0
-  release and will be reported honestly, including anything that fails.
-- **Firmware diversity.** FYT firmware is not standardised. Thermal zone names,
-  the `ms` module layout and the MCU callback support vary between vendors and
-  builds. Module/command IDs are configurable, sensor zones are selectable, and
-  the app degrades to `SENT` instead of pretending to know.
-- **`0x3f7` confirmation is not guaranteed.** If your MCU does not answer, the
-  app cannot prove the relay state; it shows that the command was sent.
-- **DUDUOS stock switch.** The stock fan toggle must stay enabled on firmware
-  that gates fan power on it.
+- **Live validation was performed on one FYT UIS7862 unit.** Android 10,
+  1024×600 display with a 1024×534 app window, density 1.25, font scale 1.25,
+  Russian locale. All four sections opened without clipped headings or
+  overlapping controls (longer screens scroll), the fan test sent the command
+  and the UI returned to its previous state after 5 s, and no
+  `FATAL EXCEPTION` or ANR was logged. Results that did not pass are listed
+  below instead of being hidden.
+- **Thermal zones are vendor-specific.** The test unit exposes 18 zones: six
+  priority zones (`soc-thmzone`, `gpu-thmzone`, `cputop-thmzone`,
+  `gpuank2-thmzone`, `cluster0-thmzone`, `cluster1-thmzone`), eleven additional
+  zones (`prometheus6-tzone0/1`, `prometheus7-thmzone`, `ank0`–`ank5`,
+  `osctsen`, `outtsen`) and one ignored battery zone (`sc27xx-fgu`, 65 °C).
+  `osctsen` and `outtsen` expose no readable temperature and are shown as
+  invalid. SoC/CPU/GPU temperatures were readable and mostly in the 37–43 °C
+  range in spot checks, and the working-temperature summary followed the hottest
+  readable priority zone in spot checks. This unit runs SELinux in permissive
+  mode; an enforcing build may deny an untrusted app access to
+  `/sys/class/thermal` entirely.
+- **`0x3f7` was not confirmed on this unit.** `com.syu.ms` module 4 connects,
+  the callback registration call returns without an exception, and fan commands
+  are sent, but no `0x3f7` confirmation arrived during repeated tests observed
+  for several minutes. The UI therefore reports "sent, without confirmation";
+  the physical relay state is not proven, and fan rotation or airflow was not
+  observed. On firmware that gates fan power on the stock DUDUOS toggle, keep
+  that toggle enabled.
+- **The home-screen widget was not exercised on a launcher.** The 2×1 provider
+  is registered, but no widget instance was added during validation, so drawing
+  and click behaviour on a real launcher remain untested.
+- **Aluro Companion did not receive the package-change broadcast.** On the test
+  unit, the `PACKAGE_ADDED` / `PACKAGE_REPLACED` intents addressed to
+  `com.aluro.companion/.PackageChangeReceiver` were dropped by the system
+  (`Background execution not allowed`). Companion displayed `com.aluro.fanctl`
+  in its settings, but automatic switching through the broadcast was not
+  observed; restarting Companion may be required. Aluro Fan works without
+  Companion.
 - **No root path.** The app does not remount partitions, patch system files or
   replace `com.duduos.fanctl` automatically. Installing/uninstalling packages is
-  a manual step.
+  a manual step; the stock package was removed manually on the test unit after
+  validation.
 - **One UI language pair.** English and Russian only; other locales fall back to
   English.
 
