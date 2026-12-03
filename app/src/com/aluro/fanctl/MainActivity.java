@@ -1,7 +1,9 @@
 package com.aluro.fanctl;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.res.Configuration;
 import android.graphics.Paint;
@@ -17,11 +19,13 @@ import android.text.TextUtils;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.CompoundButton;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -98,6 +102,13 @@ public final class MainActivity extends Activity {
             R.string.tab_system
     };
 
+    /** The three AMP/REM points, shared by the modal warning and the memo. */
+    private static final int[] REM_WARNING_POINTS = {
+            R.string.rem_warning_point_1,
+            R.string.rem_warning_point_2,
+            R.string.rem_warning_point_3
+    };
+
     private Prefs prefs;
     private LayoutProfile profile;
     private Handler mainHandler;
@@ -155,6 +166,7 @@ public final class MainActivity extends Activity {
         profile = resolveProfile(getResources().getConfiguration());
         configureWindow();
         rebuildUi();
+        showRemWarningIfNeeded();
     }
 
     @Override
@@ -241,6 +253,122 @@ public final class MainActivity extends Activity {
                                     insets.getSystemWindowInsetBottom());
                         }
                         return insets.consumeSystemWindowInsets();
+                    }
+                });
+    }
+
+    // ------------------------------------------------------------------
+    // AMP / REM first-run warning
+    // ------------------------------------------------------------------
+
+    /**
+     * Modal, first-run safety gate for the shared {@code AMP / REM} line.
+     *
+     * <p>It is shown once, on top of the freshly built screen, and cannot be
+     * dismissed by tapping outside or with the system Back button. The positive
+     * button stays disabled until the checkbox is ticked, so nobody can reach
+     * the fan controls by reflex-tapping through a dialog. The same warning
+     * stays readable later as the memo card in the System section.</p>
+     */
+    private void showRemWarningIfNeeded() {
+        if (prefs == null || prefs.remWarningAccepted()) {
+            return;
+        }
+
+        LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(dp(20), dp(12), dp(20), dp(4));
+
+        TextView heading = newTextView(R.string.rem_warning_title, 18f,
+                R.color.text_primary, true);
+        body.addView(heading, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        for (int index = 0; index < REM_WARNING_POINTS.length; index++) {
+            TextView point = newTextView(REM_WARNING_POINTS[index], 14f,
+                    R.color.text_secondary, false);
+            LinearLayout.LayoutParams pointParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
+            pointParams.topMargin = dp(10);
+            body.addView(point, pointParams);
+        }
+
+        final CheckBox acknowledge = new CheckBox(this);
+        acknowledge.setText(R.string.rem_warning_checkbox);
+        setTextSizeSp(acknowledge, 14f);
+        acknowledge.setTextColor(color(R.color.text_primary));
+        acknowledge.setTypeface(regularTypeface);
+        acknowledge.setPadding(dp(4), dp(8), dp(4), dp(8));
+        applyTouchTarget(acknowledge);
+        LinearLayout.LayoutParams acknowledgeParams =
+                new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT);
+        acknowledgeParams.topMargin = dp(12);
+        body.addView(acknowledge, acknowledgeParams);
+
+        // The 1024x534 landscape window is short; the body scrolls so the
+        // buttons and the checkbox always stay reachable.
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.setClipToPadding(false);
+        scroll.addView(body, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        final AlertDialog dialog = new AlertDialog.Builder(this)
+                .setCancelable(false)
+                .setView(scroll)
+                .setPositiveButton(R.string.rem_warning_continue,
+                        new DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(DialogInterface instance,
+                                                int which) {
+                                // The only path that stores the consent.
+                                prefs.setRemWarningAccepted(true);
+                                sendSettingsBroadcast();
+                                refreshAllScreens();
+                            }
+                        })
+                .setNegativeButton(R.string.rem_warning_exit,
+                        new DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(DialogInterface instance,
+                                                int which) {
+                                // No consent is written. The v1.0.0 upgrade
+                                // path can already have started the service
+                                // (AUTO stayed enabled), so stop it directly.
+                                // Do not send the STOP action: it writes
+                                // enabled=false and would silently change the
+                                // owner's AUTO setting.
+                                stopService(new Intent(MainActivity.this,
+                                        FanService.class));
+                                finishAffinity();
+                            }
+                        })
+                .create();
+        dialog.setCanceledOnTouchOutside(false);
+        dialog.setOnKeyListener(new DialogInterface.OnKeyListener() {
+            @Override
+            public boolean onKey(DialogInterface instance, int keyCode,
+                                 KeyEvent event) {
+                // Swallow Back so the dialog cannot be skipped.
+                return keyCode == KeyEvent.KEYCODE_BACK;
+            }
+        });
+        dialog.show();
+        final Button positive = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+        positive.setEnabled(false);
+        positive.setAlpha(0.5f);
+        acknowledge.setOnCheckedChangeListener(
+                new CompoundButton.OnCheckedChangeListener() {
+                    @Override
+                    public void onCheckedChanged(CompoundButton buttonView,
+                                                 boolean isChecked) {
+                        positive.setEnabled(isChecked);
+                        positive.setAlpha(isChecked ? 1f : 0.5f);
                     }
                 });
     }
@@ -915,6 +1043,14 @@ public final class MainActivity extends Activity {
                 R.color.text_secondary, false);
         addWithMargins(acc, screen.systemAccOnValue, 4, 0, true);
 
+        // Permanent copy of the first-run warning: the modal dialog appears
+        // only once, but the amplifier-risk memo must stay readable.
+        LinearLayout memo = card();
+        addCardTitle(memo, R.string.rem_warning_memo_title);
+        TextView memoText = newTextView(R.string.rem_warning_memo, 12f,
+                R.color.text_secondary, false);
+        memo.addView(memoText);
+
         LinearLayout diagnostics = card();
         addCardTitle(diagnostics, R.string.system_diagnostics);
         Button test = newButton(R.string.system_test_fan, false);
@@ -984,10 +1120,11 @@ public final class MainActivity extends Activity {
                 R.color.text_muted, false);
         addWithMargins(about, aboutAi, 8, 0, true);
 
-        List<Block> blocks = new ArrayList<Block>(4);
+        List<Block> blocks = new ArrayList<Block>(6);
         blocks.add(new Block(link, 2f));
         blocks.add(new Block(feedback, 2f));
         blocks.add(new Block(acc, 1f));
+        blocks.add(new Block(memo, 2f));
         blocks.add(new Block(diagnostics, 4f));
         blocks.add(new Block(about, 2f));
         addBlocks(screen.content, blocks);

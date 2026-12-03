@@ -892,26 +892,24 @@ public final class FanUiAndLayoutTest {
 
         String stop = extractMethod(service,
                 "private void stopEverything", "private void handleAccOff");
-        int stopResult = stop.indexOf(
-                "engine.onFanCommandResult(true, false);");
+        int stopOff = stop.indexOf("dispatchFanCommand(false)");
         int stopUnbind = stop.indexOf("ipc.unbind();");
         int stopPublish = stop.indexOf("publishStatus();", stopUnbind);
-        checkTrue(stopResult >= 0 && stopUnbind > stopResult
+        checkTrue(stopOff >= 0 && stopUnbind > stopOff
                         && stopPublish > stopUnbind,
-                "STOP records the OFF result before unbind() and publishStatus()");
-        checkTrue(stop.contains("engine.markActualUnknown()"),
-                "STOP marks the actual state unknown when OFF cannot be delivered");
+                "STOP sends the gated OFF before unbind() and publishStatus()");
+        checkFalse(stop.contains("ipc.setFan("),
+                "STOP no longer sends the OFF command behind the gate");
 
         String shutdown = extractMethod(service,
                 "private void handleShutdown", "private void handleScreenOn");
-        int shutdownResult = shutdown.indexOf(
-                "engine.onFanCommandResult(true, false);");
+        int shutdownOff = shutdown.indexOf("dispatchFanCommand(false)");
         int shutdownUnbind = shutdown.indexOf("ipc.unbind();");
         int shutdownPublish = shutdown.indexOf("publishStatus();",
                 shutdownUnbind);
-        checkTrue(shutdownResult >= 0 && shutdownUnbind > shutdownResult
+        checkTrue(shutdownOff >= 0 && shutdownUnbind > shutdownOff
                         && shutdownPublish > shutdownUnbind,
-                "SHUTDOWN records the OFF result before unbind/publish");
+                "SHUTDOWN sends the gated OFF before unbind/publish");
 
         String helper = extractMethod(service,
                 "private boolean sendFanCommand", "// Stop / ACC");
@@ -919,10 +917,14 @@ public final class FanUiAndLayoutTest {
                 "the shared command helper records delivered results");
         checkTrue(helper.contains("engine.markActualUnknown()"),
                 "the shared command helper clears unknown results");
-        checkTrue(service.contains("sendFanCommand(false)"),
-                "cooldown OFF goes through the result-aware helper");
-        checkTrue(service.contains("sendFanCommand(previous)"),
-                "test restore goes through the result-aware helper");
+        checkTrue(helper.contains("current.dispatch(on)"),
+                "every command goes through the AMP/REM gate");
+        checkTrue(helper.contains("prefs.remWarningAccepted()"),
+                "the gate re-reads the stored consent on every dispatch");
+        checkTrue(service.contains("dispatchFanCommand(false)"),
+                "cooldown OFF goes through the gated helper");
+        checkTrue(service.contains("dispatchFanCommand(previous)"),
+                "test restore goes through the gated helper");
 
         String engine = readText(new File(root, ENGINE));
         checkTrue(engine.contains("public synchronized void markActualUnknown()"),

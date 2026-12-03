@@ -13,6 +13,7 @@
 
     <string name="notification_title_fan_on">Fan is running</string>
     <string name="notification_title_fan_off">Fan is off</string>
+    <string name="notification_title_blocked">Control blocked</string>
     <string name="notification_title_manual_on">Manual fan on</string>
     <string name="notification_title_manual_off">Manual fan off</string>
     <string name="notification_title_no_data">Waiting for temperature</string>
@@ -22,6 +23,7 @@
 
     <string name="notification_text_temperature">SoC %1$s · on %2$d° / off %3$d°</string>
     <string name="notification_text_manual">Manual mode: %1$s left</string>
+    <string name="notification_text_blocked">Accept the AMP / REM warning in the app</string>
     <string name="notification_text_no_data">No readable thermal zone yet</string>
     <string name="notification_text_disconnected">No link to the system service; retrying</string>
     <string name="notification_text_acc_off">Fan control is paused until the ignition is on</string>
@@ -37,6 +39,19 @@
 
     <string name="temperature_value_format">%1$s°C</string>
     <string name="value_unknown">—</string>
+
+    <!-- AMP / REM warning. Shown as the modal first-run gate and kept as a
+         memo card in the System section. Do not remove the AMP / REM or
+         REM / AMP_POW tokens: users must see the exact wire names. -->
+    <string name="rem_warning_title">Fan output and the amplifier line (AMP / REM)</string>
+    <string name="rem_warning_point_1">On many FYT head units the fan control shares one line with the external amplifier turn-on signal: AMP / REM (com.syu.ms).</string>
+    <string name="rem_warning_point_2">If an external amplifier or an active subwoofer is connected to the REM / AMP_POW wire, switching the fan off also switches the amplifier off: sound dropouts, clicks, broken audio.</string>
+    <string name="rem_warning_point_3">If an external amplifier is connected through REM, using this app is not recommended, or the fan power and REM must be separated in hardware.</string>
+    <string name="rem_warning_checkbox">I have read this and understand the potential amplifier issues</string>
+    <string name="rem_warning_continue">Continue</string>
+    <string name="rem_warning_exit">Exit</string>
+    <string name="rem_warning_memo_title">Warning: fan power and the amplifier line</string>
+    <string name="rem_warning_memo">On many FYT head units the fan control shares one line with the external amplifier turn-on signal AMP / REM (com.syu.ms). If an external amplifier or an active subwoofer is connected to REM / AMP_POW, switching the fan off also switches the amplifier off: sound dropouts, clicks, broken audio. If an external amplifier is connected through REM, using this app is not recommended, or the fan power and REM must be separated in hardware.</string>
 
     <!-- Four sections and the adaptive navigation. -->
     <string name="tab_overview">Overview</string>

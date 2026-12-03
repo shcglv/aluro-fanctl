@@ -153,6 +153,7 @@ public final class FanService extends Service {
     private Prefs prefs;
     private FanControllerEngine engine;
     private MsIpc ipc;
+    private FanCommandGate gate;
     private SessionStats stats;
     private BroadcastReceiver registeredReceiver;
     private volatile boolean ticking;
@@ -205,6 +206,15 @@ public final class FanService extends Service {
         super.onCreate();
         prefs = new Prefs(this);
         engine = prefs.createEngine();
+        // One gate in front of the only Binder command path. The sink is the
+        // private sendFanCommand method; nothing else may reach it.
+        gate = new FanCommandGate(prefs.remWarningAccepted(),
+                new FanCommandGate.Sink() {
+                    @Override
+                    public boolean send(boolean on) {
+                        return sendFanCommand(on);
+                    }
+                });
         stats = new SessionStats();
         lastStats = stats;
         workerThread = new HandlerThread("AluroFanIo",
@@ -215,7 +225,12 @@ public final class FanService extends Service {
 
         ipc = new MsIpc(this, worker);
         ipc.configure(prefs.moduleId(), prefs.cmdId());
-        ipc.setReassertEnabled(prefs.reassertEnabled());
+        // MsIpc also re-sends the cached desired state every 60 s. That path
+        // bypasses the service, so it must be switched off until the owner has
+        // accepted the AMP/REM warning; syncSettingsToEngine() keeps it in sync
+        // while the service is running.
+        ipc.setReassertEnabled(prefs.reassertEnabled()
+                && prefs.remWarningAccepted());
         ipc.setListener(new MsIpc.Listener() {
             @Override
             public void onConnectionChanged(final boolean connected) {
@@ -519,8 +534,10 @@ public final class FanService extends Service {
         long now = now();
         engine.tick(now, rawTemp);
 
+        boolean blocked = prefs != null && !prefs.remWarningAccepted();
         boolean fanOnForStats = engine.isActualStateKnown()
-                ? engine.isFanActualOn() : engine.isFanDesiredOn();
+                ? engine.isFanActualOn()
+                : (!blocked && engine.isFanDesiredOn());
         float statsTemp = Float.isNaN(rawTemp) ? Float.NaN : engine.getSmoothedTempC();
         stats.addSample(now, statsTemp, fanOnForStats, engine.isEmergency());
 
@@ -541,8 +558,8 @@ public final class FanService extends Service {
                     || ipc.getCmdId() != prefs.cmdId()) {
                 ipc.configure(prefs.moduleId(), prefs.cmdId());
             }
-            if (ipc.isReassertEnabled() != prefs.reassertEnabled()) {
-                ipc.setReassertEnabled(prefs.reassertEnabled());
+            if (ipc.isReassertEnabled() != reassertWanted()) {
+                ipc.setReassertEnabled(reassertWanted());
             }
             FanControllerEngine.PresetConfig config = prefs.toPresetConfig();
             if (!config.equals(engine.getConfig())) {
@@ -574,7 +591,7 @@ public final class FanService extends Service {
             return;
         }
         if (!engine.isActualStateKnown() || engine.isFanActualOn() != desired) {
-            sendFanCommand(desired);
+            dispatchFanCommand(desired);
         }
     }
 
@@ -613,6 +630,11 @@ public final class FanService extends Service {
      * one-way transaction becomes the known actual state, while a missing
      * link or a failed transaction clears it so the UI cannot keep showing a
      * stale "running" flag.
+     *
+     * <p>Only reachable through the {@link FanCommandGate} sink. The
+     * desired-state cache is refreshed by {@link #dispatchFanCommand(boolean)}
+     * before the gate, because that cache is bookkeeping rather than a
+     * command.</p>
      */
     private boolean sendFanCommand(boolean on) {
         if (engine == null) {
@@ -622,7 +644,6 @@ public final class FanService extends Service {
             engine.markActualUnknown();
             return false;
         }
-        ipc.setDesiredState(on);
         if (!ipc.isConnected()) {
             engine.markActualUnknown();
             return false;
@@ -634,6 +655,51 @@ public final class FanService extends Service {
             engine.markActualUnknown();
         }
         return delivered;
+    }
+
+    /**
+     * The only way any caller in this service reaches the fan output.
+     *
+     * <p>The AMP/REM acknowledgement is re-read from storage on every call so
+     * the gate is authoritative even when the flag changes without the service
+     * being restarted (the dialog stores it from the UI, the service picks it up
+     * on its next tick or reload). While the flag is false the gate sends
+     * nothing and the observed state is marked unknown, exactly like a failed
+     * transaction, so the UI never claims the fan is running when it was never
+     * commanded.</p>
+     *
+     * <p>The desired-state cache is updated before the gate on purpose: it is
+     * bookkeeping for the 60 s re-assert, not a command. Leaving it stale while
+     * blocked would let the re-assert push an old ON immediately after the
+     * consent is granted (for example after the ACC cooldown requested ON
+     * without sending anything). {@link MsIpc#setFan(boolean)} remains the only
+     * Binder transaction, and it is unreachable while the gate is closed.</p>
+     *
+     * @return true only when a command was actually delivered to the MCU
+     */
+    private boolean dispatchFanCommand(boolean on) {
+        FanCommandGate current = gate;
+        if (current == null) {
+            if (engine != null) {
+                engine.markActualUnknown();
+            }
+            return false;
+        }
+        if (ipc != null) {
+            ipc.setDesiredState(on);
+        }
+        current.setAccepted(prefs != null && prefs.remWarningAccepted());
+        boolean delivered = current.dispatch(on);
+        if (!delivered && !current.isAccepted() && engine != null) {
+            engine.markActualUnknown();
+        }
+        return delivered;
+    }
+
+    /** Re-assert is only useful (and only allowed) after the warning consent. */
+    private boolean reassertWanted() {
+        return prefs != null && prefs.reassertEnabled()
+                && prefs.remWarningAccepted();
     }
 
     // ------------------------------------------------------------------
@@ -652,22 +718,10 @@ public final class FanService extends Service {
         if (decision.sendFanOff) {
             // Update the engine with the real OFF result BEFORE the Binder is
             // released and before publishStatus(), otherwise the UI would
-            // keep rendering the pre-stop "actualOn=true" snapshot.
-            if (ipc == null) {
-                engine.markActualUnknown();
-            } else {
-                ipc.setDesiredState(false);
-                if (!ipc.isConnected()) {
-                    engine.markActualUnknown();
-                } else {
-                    boolean delivered = ipc.setFan(false);
-                    if (delivered) {
-                        engine.onFanCommandResult(true, false);
-                    } else {
-                        engine.markActualUnknown();
-                    }
-                }
-            }
+            // keep rendering the pre-stop "actualOn=true" snapshot. The single
+            // gate stays authoritative: while the AMP/REM warning is not
+            // accepted nothing is sent and the observed state is cleared.
+            dispatchFanCommand(false);
         }
         if (decision.cancelAlert) {
             cancelAlert();
@@ -714,13 +768,13 @@ public final class FanService extends Service {
         accPaused = decision.pauseAuto;
         engine.setAutoEnabled(false, now);
         if (decision.sendFanOff) {
-            sendFanCommand(false);
+            dispatchFanCommand(false);
             if (decision.cancelAlert) {
                 cancelAlert();
             }
         } else if (decision.keepCooling) {
             if (decision.sendFanOn) {
-                sendFanCommand(true);
+                dispatchFanCommand(true);
             } else if (ipc != null) {
                 ipc.setDesiredState(true);
                 engine.markActualUnknown();
@@ -747,7 +801,7 @@ public final class FanService extends Service {
             return;
         }
         cooldownActive = false;
-        sendFanCommand(false);
+        dispatchFanCommand(false);
         cancelAlert();
         publishStatus();
         updateNotification();
@@ -784,22 +838,9 @@ public final class FanService extends Service {
         }
         if (decision.sendFanOff) {
             // Same ordering rule as stopEverything(): record the real OFF
-            // result before unbind() and publishStatus().
-            if (ipc == null) {
-                engine.markActualUnknown();
-            } else {
-                ipc.setDesiredState(false);
-                if (!ipc.isConnected()) {
-                    engine.markActualUnknown();
-                } else {
-                    boolean delivered = ipc.setFan(false);
-                    if (delivered) {
-                        engine.onFanCommandResult(true, false);
-                    } else {
-                        engine.markActualUnknown();
-                    }
-                }
-            }
+            // result before unbind() and publishStatus(). Routed through the
+            // gate so a shutdown without consent cannot touch the MCU line.
+            dispatchFanCommand(false);
         }
         if (decision.cancelAlert) {
             cancelAlert();
@@ -861,7 +902,7 @@ public final class FanService extends Service {
         testActive = true;
         startTicking();
         if (decision.sendFanOn) {
-            sendFanCommand(true);
+            dispatchFanCommand(true);
         }
         publishStatus();
         updateNotification();
@@ -877,7 +918,7 @@ public final class FanService extends Service {
         }
         testActive = false;
         boolean previous = testPreviousDesired;
-        sendFanCommand(previous);
+        dispatchFanCommand(previous);
         publishStatus();
         updateNotification();
         updateAlert();
@@ -980,8 +1021,16 @@ public final class FanService extends Service {
     private Notification buildNotification() {
         String title;
         String text;
+        // While the AMP/REM warning is not accepted the gate cannot send
+        // anything. The notification must say so instead of claiming a fan
+        // state the MCU never received, and it must not offer command buttons
+        // that cannot act.
+        boolean blocked = prefs != null && !prefs.remWarningAccepted();
 
-        if (accPaused) {
+        if (blocked) {
+            title = getString(R.string.notification_title_blocked);
+            text = getString(R.string.notification_text_blocked);
+        } else if (accPaused) {
             title = getString(R.string.notification_title_acc_off);
             text = getString(R.string.notification_text_acc_off);
         } else if (!ipc.isConnected()) {
@@ -1025,17 +1074,19 @@ public final class FanService extends Service {
                 .setShowWhen(false)
                 .setCategory(Notification.CATEGORY_SERVICE)
                 .setVisibility(Notification.VISIBILITY_PUBLIC);
-        int manualMinutes = Math.max(1,
-                (int) Math.round(prefs.manualDurationSec() / 60.0d));
-        addAction(builder, android.R.drawable.ic_media_play,
-                getString(R.string.notification_action_on, manualMinutes),
-                servicePendingIntent(ACTION_MANUAL_ON, REQUEST_MANUAL_ON));
-        addAction(builder, android.R.drawable.ic_media_pause,
-                getString(R.string.notification_action_off, manualMinutes),
-                servicePendingIntent(ACTION_MANUAL_OFF, REQUEST_MANUAL_OFF));
-        addAction(builder, android.R.drawable.ic_menu_close_clear_cancel,
-                getString(R.string.notification_action_stop),
-                servicePendingIntent(ACTION_STOP, REQUEST_STOP));
+        if (!blocked) {
+            int manualMinutes = Math.max(1,
+                    (int) Math.round(prefs.manualDurationSec() / 60.0d));
+            addAction(builder, android.R.drawable.ic_media_play,
+                    getString(R.string.notification_action_on, manualMinutes),
+                    servicePendingIntent(ACTION_MANUAL_ON, REQUEST_MANUAL_ON));
+            addAction(builder, android.R.drawable.ic_media_pause,
+                    getString(R.string.notification_action_off, manualMinutes),
+                    servicePendingIntent(ACTION_MANUAL_OFF, REQUEST_MANUAL_OFF));
+            addAction(builder, android.R.drawable.ic_menu_close_clear_cancel,
+                    getString(R.string.notification_action_stop),
+                    servicePendingIntent(ACTION_STOP, REQUEST_STOP));
+        }
         return builder.build();
     }
 
@@ -1051,6 +1102,13 @@ public final class FanService extends Service {
     }
 
     private void updateAlert() {
+        // Without the AMP/REM consent the controller never forced the fan on,
+        // so an overheat/watchdog alert ("the fan was forced on") would be a
+        // lie. Clear whatever was shown and wait for the acknowledgement.
+        if (prefs != null && !prefs.remWarningAccepted()) {
+            cancelAlert();
+            return;
+        }
         boolean wanted = prefs.notificationsEnabled()
                 && (engine.isEmergency() || engine.isWatchdog());
         if (!wanted) {
@@ -1119,7 +1177,15 @@ public final class FanService extends Service {
     }
 
     private PendingIntent contentPendingIntent() {
-        Intent intent = new Intent(this, HeadlessActivity.class);
+        Intent intent;
+        if (prefs != null && !prefs.remWarningAccepted()) {
+            // HeadlessActivity has no window and finishes immediately, so a
+            // boot-started, un-consented user could never reach the warning.
+            // The tap must open the real UI with its modal consent dialog.
+            intent = new Intent(this, MainActivity.class);
+        } else {
+            intent = new Intent(this, HeadlessActivity.class);
+        }
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         return PendingIntent.getActivity(this, REQUEST_CONTENT, intent,
                 PENDING_INTENT_FLAGS);

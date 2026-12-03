@@ -38,6 +38,12 @@ public final class Prefs {
     public static final String KEY_NOTIFICATIONS = "notificationsEnabled";
     public static final String KEY_MODULE_ID = "moduleId";
     public static final String KEY_CMD_ID = "cmdId";
+    /**
+     * Explicit acknowledgement of the AMP/REM hardware risk. It is deliberately
+     * {@code false} on a fresh install: until the owner reads the warning and
+     * ticks the checkbox, the service must not send a single fan command.
+     */
+    public static final String KEY_REM_WARNING_ACCEPTED = "remWarningAccepted";
     public static final String KEY_LAST_ACC_OFF = "lastAccOffMs";
     public static final String KEY_LAST_ACC_ON = "lastAccOnMs";
     public static final String KEY_LAST_SHUTDOWN = "lastShutdownMs";
@@ -430,6 +436,24 @@ public final class Prefs {
     }
 
     // ------------------------------------------------------------------
+    // AMP / REM warning consent
+    // ------------------------------------------------------------------
+
+    /**
+     * True only after the owner acknowledged that the fan output may share the
+     * {@code AMP / REM} line with an external amplifier. The default is
+     * {@code false}, so a fresh install (and a service started from BOOT or by
+     * the widget) stays silent until the acknowledgement is stored.
+     */
+    public boolean remWarningAccepted() {
+        return sp.getBoolean(KEY_REM_WARNING_ACCEPTED, false);
+    }
+
+    public synchronized void setRemWarningAccepted(boolean accepted) {
+        sp.edit().putBoolean(KEY_REM_WARNING_ACCEPTED, accepted).apply();
+    }
+
+    // ------------------------------------------------------------------
     // Last system events (shown on the "System" screen)
     // ------------------------------------------------------------------
 
@@ -499,19 +523,29 @@ public final class Prefs {
     }
 
     /**
-     * Restores documented defaults. The AUTO flag and the advanced
-     * module/cmd ids are preserved because they describe the device rather
-     * than user preferences.
+     * Restores documented defaults. The AUTO flag, the advanced module/cmd ids
+     * and the AMP/REM acknowledgement are preserved because they describe the
+     * device or an explicit hardware decision rather than tuning preferences.
+     *
+     * <p>The acknowledgement is kept on purpose: consent to a hardware risk is
+     * not a tuning value. Dropping it on reset would silently re-block every
+     * command while the modal warning only appears in {@code onCreate}, so the
+     * owner would see a controller that stopped working with no explanation.
+     * Keeping it also means a settings reset can never be mistaken for a new
+     * acknowledgement. The flag changes only when the checkbox is ticked again
+     * or the app data is cleared.</p>
      */
     public synchronized void resetDefaults() {
         boolean enabled = enabled();
         int moduleId = moduleId();
         int cmdId = cmdId();
+        boolean remWarningAccepted = remWarningAccepted();
         SharedPreferences.Editor editor = sp.edit();
         editor.clear();
         editor.putBoolean(KEY_ENABLED, enabled);
         editor.putInt(KEY_MODULE_ID, moduleId);
         editor.putInt(KEY_CMD_ID, cmdId);
+        editor.putBoolean(KEY_REM_WARNING_ACCEPTED, remWarningAccepted);
         editor.apply();
     }
 

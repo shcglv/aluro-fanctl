@@ -33,8 +33,8 @@ public final class BuildInfoTest {
 
     private static void checkBuildInfoConstants() {
         checkEquals("com.aluro.fanctl", BuildInfo.PACKAGE_NAME, "BuildInfo.PACKAGE_NAME");
-        checkEquals(Integer.valueOf(1), Integer.valueOf(BuildInfo.VERSION_CODE), "BuildInfo.VERSION_CODE");
-        checkEquals("1.0.0", BuildInfo.VERSION_NAME, "BuildInfo.VERSION_NAME");
+        checkEquals(Integer.valueOf(2), Integer.valueOf(BuildInfo.VERSION_CODE), "BuildInfo.VERSION_CODE");
+        checkEquals("1.0.1", BuildInfo.VERSION_NAME, "BuildInfo.VERSION_NAME");
         checkEquals(Integer.valueOf(29), Integer.valueOf(BuildInfo.MIN_SDK), "BuildInfo.MIN_SDK");
         checkEquals(Integer.valueOf(29), Integer.valueOf(BuildInfo.TARGET_SDK), "BuildInfo.TARGET_SDK");
     }

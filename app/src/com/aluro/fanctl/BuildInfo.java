@@ -14,10 +14,10 @@ public final class BuildInfo {
     public static final String PACKAGE_NAME = "com.aluro.fanctl";
 
     /** Monotonically increasing version code used by the Android package manager. */
-    public static final int VERSION_CODE = 1;
+    public static final int VERSION_CODE = 2;
 
     /** Human-readable semantic version. */
-    public static final String VERSION_NAME = "1.0.0";
+    public static final String VERSION_NAME = "1.0.1";
 
     /** Minimum supported Android API level. */
     public static final int MIN_SDK = 29;

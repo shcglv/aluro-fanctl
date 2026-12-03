@@ -13,6 +13,7 @@
 
     <string name="notification_title_fan_on">Вентилятор работает</string>
     <string name="notification_title_fan_off">Вентилятор выключен</string>
+    <string name="notification_title_blocked">Управление заблокировано</string>
     <string name="notification_title_manual_on">Ручное включение</string>
     <string name="notification_title_manual_off">Ручное выключение</string>
     <string name="notification_title_no_data">Ждём температуру</string>
@@ -22,6 +23,7 @@
 
     <string name="notification_text_temperature">SoC %1$s · вкл %2$d° / выкл %3$d°</string>
     <string name="notification_text_manual">Ручной режим: осталось %1$s</string>
+    <string name="notification_text_blocked">Подтвердите предупреждение AMP / REM в приложении</string>
     <string name="notification_text_no_data">Пока нет читаемого датчика температуры</string>
     <string name="notification_text_disconnected">Нет связи с системным сервисом, повторяем попытки</string>
     <string name="notification_text_acc_off">Управление вентилятором приостановлено до включения зажигания</string>
@@ -37,6 +39,20 @@
 
     <string name="temperature_value_format">%1$s°C</string>
     <string name="value_unknown">—</string>
+
+    <!-- Предупреждение про AMP / REM. Показывается как модальное окно при
+         первом запуске и остаётся памяткой в разделе «Система». Не удалять
+         обозначения AMP / REM и REM / AMP_POW: пользователь должен видеть
+         точные имена проводов. -->
+    <string name="rem_warning_title">Питание вентилятора и линия усилителя (AMP / REM)</string>
+    <string name="rem_warning_point_1">На многих магнитолах FYT управление вентилятором сидит на одной линии с сигналом включения внешнего усилителя: AMP / REM (com.syu.ms).</string>
+    <string name="rem_warning_point_2">Если к проводу REM / AMP_POW подключён внешний усилитель или активный сабвуфер, выключение вентилятора будет отключать и усилитель: пропадание звука, щелчки, некорректная работа аудиосистемы.</string>
+    <string name="rem_warning_point_3">Если используется внешний усилитель по REM, использовать приложение не рекомендуется — либо требуется развести питание вентилятора и REM аппаратно.</string>
+    <string name="rem_warning_checkbox">Я ознакомлен и понимаю возможные проблемы с усилителем</string>
+    <string name="rem_warning_continue">Продолжить</string>
+    <string name="rem_warning_exit">Выйти</string>
+    <string name="rem_warning_memo_title">Внимание: питание вентилятора и линия усилителя</string>
+    <string name="rem_warning_memo">На многих магнитолах FYT управление вентилятором сидит на одной линии с сигналом включения внешнего усилителя AMP / REM (com.syu.ms). Если к проводу REM / AMP_POW подключён внешний усилитель или активный сабвуфер, выключение вентилятора будет отключать и усилитель: пропадание звука, щелчки, некорректная работа аудиосистемы. Если используется внешний усилитель по REM, использовать приложение не рекомендуется — либо требуется развести питание вентилятора и REM аппаратно.</string>
 
     <!-- Четыре раздела и адаптивная навигация. -->
     <string name="tab_overview">Обзор</string>
