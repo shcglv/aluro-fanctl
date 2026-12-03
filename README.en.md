@@ -13,7 +13,7 @@
 
 [Русский](README.md) | **English**
 
-**[Latest release →](https://github.com/shcglv/aluro-fanctl/releases/latest)**
+**[Latest release →](https://github.com/shcglv/aluro-fanctl/releases/latest)** · **[Support](#support-the-project)**
 
 |  |  |
 |:--:|:--:|
@@ -28,6 +28,7 @@ interface is shown in Russian; the English build uses the same layout.</sub>
 [![No Internet permission](https://img.shields.io/badge/No%20Internet%20Permission-yes-2ea44f)](#permissions-and-privacy)
 [![Vibe-coded with AI](https://img.shields.io/badge/Vibe--Coded%20with%20AI-yes-8957e5)](#vibe-coded-with-ai)
 [![Tests](https://img.shields.io/badge/Tests-7%20suites%20%C2%B7%204%2C845%20checks-brightgreen)](#tests)
+[![Support](https://img.shields.io/badge/Support-YooMoney%20%2F%20TON-ea4aaa)](#support-the-project)
 
 - **Package:** `com.aluro.fanctl`
 - **Version:** 1.0.1 (versionCode 2)
